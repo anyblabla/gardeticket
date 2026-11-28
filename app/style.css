@@ -285,7 +285,7 @@ footer .author { margin-top: 0.85rem; }
   text-decoration: underline;
 }
 
-dialog#modal-ticket, dialog#modal-import, dialog#modal-roadmap, dialog#modal-changelog {
+dialog#modal-ticket, dialog#modal-import, dialog#modal-roadmap, dialog#modal-changelog, dialog#modal-stats {
   border: none;
   border-radius: 14px;
   padding: 1.15rem;
@@ -314,6 +314,81 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
 .modal-buttons button { flex: 1; padding: 0.75rem 0.6rem; font-size: 0.9rem; }
 .btn-share { width: auto; }
 .import-choices { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
+
+/* Statistiques des achats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+.stat-card {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem;
+}
+.stat-card-wide {
+  grid-column: 1 / -1;
+  border-left: 4px solid var(--accent);
+}
+.stat-num {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 0.15rem;
+}
+.stat-lbl {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.stat-section {
+  margin-bottom: 0.95rem;
+}
+.stat-section h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.92rem;
+  color: var(--accent);
+}
+.stat-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 170px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+.stat-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  margin-bottom: 0.2rem;
+}
+.stat-bar-label {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stat-bar-val {
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 600;
+}
+.stat-bar-track {
+  height: 7px;
+  background: var(--btn-sec);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.stat-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
 
 /* Visionneuse plein écran (dialog au premier plan) */
 dialog.fullscreen-viewer {
@@ -493,6 +568,15 @@ dialog.fullscreen-viewer {
   line-height: 1.5;
   margin: 0 0 0.65rem;
 }
+.guide-card a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.guide-card a:hover,
+.guide-card a:active {
+  text-decoration: underline;
+}
 .guide-list {
   margin: 0 0 0.5rem;
   padding-left: 1.2rem;
@@ -554,14 +638,4 @@ dialog.fullscreen-viewer {
   .backup-actions .btn-label {
     font-size: 0.9rem;
   }
-}
-
-.guide-card a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-}
-.guide-card a:hover,
-.guide-card a:active {
-  text-decoration: underline;
 }

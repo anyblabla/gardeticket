@@ -1,4 +1,4 @@
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.8';
 const THEME_COLORS = {
   teal: '#1C7176',
   ocean: '#1D4ED8',
@@ -261,6 +261,108 @@ function getWarrantyStatus(purchaseDate, years) {
   if (diffDays < 0) return { status: 'expired', label: 'Expirée', endStr };
   if (diffDays <= 90) return { status: 'warn', label: `${diffDays} j restants`, endStr };
   return { status: 'ok', label: `Fin : ${endStr}`, endStr };
+}
+
+function formatEuro(amount) {
+  return amount.toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+
+async function renderStats() {
+  const container = document.getElementById('stats-content');
+  const tickets = await getAllTicketsAsync();
+
+  if (tickets.length === 0) {
+    container.innerHTML = '<p class="empty-msg">Aucun ticket enregistré pour le moment.</p>';
+    return;
+  }
+
+  let totalSpent = 0;
+  let activeSpent = 0;
+  let pricedCount = 0;
+  let activeCount = 0;
+  const byYear = {};
+  const byStore = {};
+
+  tickets.forEach(t => {
+    const w = getWarrantyStatus(t.purchaseDate, t.warrantyYears);
+    const isUnderWarranty = w.status !== 'expired';
+    if (isUnderWarranty) activeCount++;
+
+    const rawPrice = parseFloat(String(t.price || '').replace(',', '.'));
+    const hasPrice = !Number.isNaN(rawPrice) && rawPrice > 0;
+    const price = hasPrice ? rawPrice : 0;
+
+    if (hasPrice) {
+      pricedCount++;
+      totalSpent += price;
+      if (isUnderWarranty) activeSpent += price;
+    }
+
+    const year = (t.purchaseDate || '').slice(0, 4) || 'Inconnue';
+    if (!byYear[year]) byYear[year] = { count: 0, total: 0 };
+    byYear[year].count++;
+    byYear[year].total += price;
+
+    const storeName = (t.store || '').trim() || 'Non précisé';
+    if (!byStore[storeName]) byStore[storeName] = { count: 0, total: 0 };
+    byStore[storeName].count++;
+    byStore[storeName].total += price;
+  });
+
+  const yearEntries = Object.entries(byYear).sort((a, b) => b[0].localeCompare(a[0]));
+  const maxYearVal = Math.max(...yearEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
+
+  const storeEntries = Object.entries(byStore).sort((a, b) => {
+    if (b[1].total !== a[1].total) return b[1].total - a[1].total;
+    return b[1].count - a[1].count;
+  });
+  const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
+
+  const buildBarsHTML = (entries, maxVal) => entries.map(([label, d]) => {
+    const metric = totalSpent > 0 ? d.total : d.count;
+    const pct = Math.max(4, Math.round((metric / maxVal) * 100));
+    const rightText = d.total > 0
+      ? `${formatEuro(d.total)} (${d.count})`
+      : `${d.count} ticket${d.count > 1 ? 's' : ''}`;
+    return `
+      <div class="stat-bar-row">
+        <div class="stat-bar-head">
+          <span class="stat-bar-label">${escapeHTML(label)}</span>
+          <span class="stat-bar-val">${rightText}</span>
+        </div>
+        <div class="stat-bar-track">
+          <div class="stat-bar-fill" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-num">${tickets.length}</span>
+        <span class="stat-lbl">Ticket${tickets.length > 1 ? 's' : ''} (${activeCount} sous garantie)</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">${formatEuro(totalSpent)}</span>
+        <span class="stat-lbl">Total suivi (${pricedCount} avec prix)</span>
+      </div>
+      <div class="stat-card stat-card-wide">
+        <span class="stat-num">${formatEuro(activeSpent)}</span>
+        <span class="stat-lbl">Valeur des appareils encore couverts par la garantie</span>
+      </div>
+    </div>
+
+    <div class="stat-section">
+      <h4>📅 Répartition par année</h4>
+      <div class="stat-bars">${buildBarsHTML(yearEntries, maxYearVal)}</div>
+    </div>
+
+    <div class="stat-section">
+      <h4>🏪 Répartition par magasin</h4>
+      <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal)}</div>
+    </div>
+  `;
 }
 
 function renderTickets() {
@@ -652,6 +754,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       applyColorTheme(btn.dataset.theme);
     };
   });
+
+  // Modale des statistiques des achats
+  const statsModal = document.getElementById('modal-stats');
+  document.getElementById('btn-stats').onclick = async () => {
+    await renderStats();
+    statsModal.showModal();
+  };
+  document.getElementById('btn-close-stats').onclick = () => statsModal.close();
 
   // Modale des nouveautés (version actuelle)
   const changelogModal = document.getElementById('modal-changelog');
