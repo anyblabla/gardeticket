@@ -1,0 +1,38 @@
+# Changelog — GardeTicket
+
+Toutes les évolutions notables de **GardeTicket** sont listées dans ce fichier.
+
+## [2.9]
+
+- **Nouvel espace « Courses » séparé** : bascule entre *Garanties* et *Courses* en haut de l'écran ; les tickets de supermarché sont isolés des appareils garantis, avec calcul automatique du budget courses par mois et nettoyage des tickets de plus de 3 mois.
+- **Recadrage auto et Scanner N&B par défaut** : activés automatiquement sur tous les nouveaux tickets (garanties et courses) pour des scans nets et légers, avec possibilité de décocher à tout moment.
+- **Interface épurée et transitions douces** : en-tête simplifié pour aller à l'essentiel, voyant de mise à jour plus visible et micro-animations fluides à l'ouverture des menus et fenêtres.
+
+## [2.8]
+
+- **Statistiques des achats** : bouton *Stats* dans l'en-tête pour afficher le nombre de tickets, le montant total suivi, la valeur encore sous garantie ainsi que la répartition par année et par magasin.
+
+## [2.7]
+
+- **Accès direct au Wiki et au code source** : ajout de liens vers la documentation d'auto-hébergement et le code source libre dans le mode d'emploi.
+
+## [2.6]
+
+- **Nouveau bouton « Vers le cloud »** : en complément du bouton *Sauvegarder* (téléchargement direct en `.json` sur l'appareil), ouverture du menu de partage pour déposer la sauvegarde où souhaité (Nextcloud, Drive, Proton...), avec restauration compatible `.json` et `.txt`.
+
+## [2.4]
+
+- **Rappels avant expiration de garantie** : bandeau d'alerte automatique dès qu'une garantie arrive à moins de 90 jours de l'échéance, et bouton *Rappel agenda* sur chaque fiche pour créer un événement calendrier 30 jours avant la fin (100 % local, sans serveur).
+
+## [2.3]
+
+- **Thèmes de couleurs personnalisables** : bouton *Thème* dans l'en-tête pour choisir la couleur principale parmi 8 teintes tout en conservant le mode clair ou sombre de l'appareil.
+
+## [2.2]
+
+- **Mise à jour automatique intelligente** : actualisation automatique du cache dès qu'une nouvelle version est publiée, avec bandeau non intrusif si une saisie est en cours.
+- **Notes de version et feuille de route** : ajout des boutons *Nouveautés* et *À venir* pour suivre les évolutions de l'application.
+
+## [2.1]
+
+- **Scanner N&B, PDF et restauration sans doublons** : filtre noir et blanc contrasté, recadrage manuel, factures PDF, zoom plein écran et fusion intelligente JSON.
