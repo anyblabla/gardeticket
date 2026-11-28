@@ -18,9 +18,9 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 Application statique : HTML, CSS et JavaScript, sans dépendance ni build.
 
 <p align="center">
-  <img src="docs/apercu.png" alt="Aperçu de l'espace Garanties GardeTicket" width="250">
-  <img src="docs/apercu-02.png" alt="Aperçu de l'espace Courses et budget mensuel GardeTicket" width="250">
-  <img src="docs/apercu-03.png" alt="Aperçu des statistiques GardeTicket" width="250">
+  <img src="docs/apercu.png" alt="Aperçu de l'espace Garanties GardeTicket" height="520">
+  <img src="docs/apercu-02.jpg" alt="Aperçu de l'espace Courses et budget mensuel GardeTicket" height="520">
+  <img src="docs/apercu-03.png" alt="Aperçu des statistiques GardeTicket" height="520">
 </p>
 
 ## Structure du dépôt
