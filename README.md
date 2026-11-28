@@ -3,8 +3,13 @@
 Application web (PWA) pour garder ses tickets de caisse et suivre ses garanties.
 Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donnée n'est envoyée à un serveur.
 
+> 📚 **Documentation complète :**
+> - 🇫🇷 **Français :** [wiki.blablalinux.be/fr/gardeticket](https://wiki.blablalinux.be/fr/gardeticket)
+> - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
+
 - 📷 Photo du ticket (recadrage automatique, filtre scanner N&B) ou facture PDF
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
+- 📊 Statistiques des achats (montant total, valeur sous garantie, répartition par année et par magasin)
 - 💾 Sauvegarde locale (`.json`), envoi vers le cloud (`.txt`) et restauration (`.json` / `.txt`)
 - 🎨 8 thèmes de couleurs, mode clair/sombre automatique
 - 📴 Fonctionne hors connexion (service worker)
@@ -28,7 +33,7 @@ docker-compose.yml  déploiement prêt à l'emploi via ghcr.io
 
 ### 1. Avec Docker / Docker Compose (recommandé pour auto-hébergeurs)
 
-L'image multi-architecture (`linux/amd64` et `linux/arm64`) est publiée automatiquement sur GitHub Container Registry (`ghcr.io/anyblabla/gardeticket:latest` ou `gitea.blablalinux.be/blablalinux/gardeticket:latest`).
+L'image multi-architecture (`linux/amd64` et `linux/arm64`) est publiée automatiquement sur GitHub Container Registry (`ghcr.io/anyblabla/gardeticket:latest`) et sur mon Gitea (`gitea.blablalinux.be/blablalinux/gardeticket:latest`).
 
 ```bash
 mkdir -p gardeticket && cd gardeticket
@@ -44,7 +49,25 @@ YAML
 docker compose up -d
 ```
 
-> ℹ️ Même hébergée via Docker, l'application reste **100 % côté client** : aucun volume n'est nécessaire, les tickets restent stockés dans le navigateur de chaque téléphone. Place le conteneur derrière un reverse proxy en **HTTPS** (voir les réglages NPM ci-dessous) pour activer la PWA et l'appareil photo.
+> ℹ️ Même hébergée via Docker, l'application reste **100 % côté client** : aucun volume n'est nécessaire (en monter un bloquerait d'ailleurs les mises à jour automatiques de l'image), les tickets restent stockés dans le navigateur de chaque téléphone. Place le conteneur derrière un reverse proxy en **HTTPS** (voir les réglages NPM ci-dessous) pour activer la PWA et l'appareil photo.
+
+<details>
+<summary>Personnaliser les fichiers de l'application avec Docker (avancé)</summary>
+
+Si tu souhaites modifier toi-même le code HTML/CSS/JS tout en utilisant Docker, extrais d'abord le dossier web du conteneur avant de le monter en volume (les mises à jour automatiques de l'interface ne s'appliqueront alors plus) :
+
+```bash
+docker cp gardeticket:/var/www/gardeticket ./www
+```
+
+Ajoute ensuite le volume dans `docker-compose.yml` et redémarre le conteneur :
+
+```yaml
+    volumes:
+      - ./www:/var/www/gardeticket:ro
+```
+
+</details>
 
 ### 2. Derrière un reverse proxy (Nginx Proxy Manager) — script Debian
 
@@ -52,7 +75,7 @@ Depuis GitHub :
 
 ```bash
 sudo apt-get install -y git
-git clone https://github.com/anyblabla/gardeticket.git
+git clone [https://github.com/anyblabla/gardeticket.git](https://github.com/anyblabla/gardeticket.git)
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -61,7 +84,7 @@ Ou depuis le miroir Gitea :
 
 ```bash
 sudo apt-get install -y git
-git clone https://gitea.blablalinux.be/blablalinux/gardeticket.git
+git clone [https://gitea.blablalinux.be/blablalinux/gardeticket.git](https://gitea.blablalinux.be/blablalinux/gardeticket.git)
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -94,7 +117,7 @@ Il est relançable : un vhost existant n'est pas écrasé (sauf `--force-nginx`)
 ### Options du script
 
 | Option | Effet |
-|---|---|
+| --- | --- |
 | `--domain NOM` | nom de domaine du vhost (défaut : site par défaut) |
 | `--standalone` | vhost autonome (en-têtes, CSP, blocage bureau) |
 | `--email ADRESSE` | HTTPS Let's Encrypt (implique `--standalone`, nécessite `--domain`) |
@@ -122,8 +145,8 @@ git pull
 sudo bash deploy/install.sh --update
 ```
 
-> ⚠️ Le service worker fonctionne en « cache d'abord ». À chaque modification des fichiers de `app/`,
-> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v26`), sinon les téléphones garderont l'ancienne version.
+> ⚠️ Le service worker met les fichiers en cache hors ligne. À chaque modification des fichiers de `app/`,
+> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v28`), sinon les téléphones garderont l'ancienne version.
 
 ## Points importants
 
