@@ -8,7 +8,7 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.6">
+  <link rel="stylesheet" href="style.css?v=2.7">
 </head>
 <body>
   <header>
@@ -19,6 +19,8 @@
       <button type="button" id="btn-theme" class="btn-help" aria-expanded="false">🎨 Thème</button>
       <button type="button" id="btn-changelog" class="btn-help">✨ Nouveautés <span id="badge-new-version" class="badge-dot hidden" aria-label="Nouveau"></span></button>
       <button type="button" id="btn-roadmap" class="btn-help">🚀 À venir</button>
+      <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" class="btn-help">📚 Wiki</a>
+      <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" class="btn-help">💻 GitHub</a>
     </div>
     <div id="theme-picker" class="theme-picker hidden" role="group" aria-label="Choisir une couleur principale">
       <button type="button" class="theme-swatch" data-theme="teal" style="--swatch: #1C7176;" title="Sarcelle (défaut)" aria-label="Thème Sarcelle"></button>
@@ -167,7 +169,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p>💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.6</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener">Gitea</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.7</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -218,17 +220,21 @@
   <!-- Modale des nouveautés de la version actuelle -->
   <dialog id="modal-changelog">
     <div class="modal-content">
-      <h3>✨ Nouveautés — Version 2.6</h3>
+      <h3>✨ Nouveautés — Version 2.7</h3>
       <p>Voici ce qu'apporte la version actuelle de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
-          <strong>🌐 Nouveau bouton « Vers le cloud »</strong>
-          <span>En plus du bouton <em>Sauvegarder</em> (téléchargement direct en <code>.json</code> sur ton téléphone), le bouton <em>Vers le cloud</em> ouvre le menu de partage de ton téléphone pour déposer ta sauvegarde où tu le souhaites (Nextcloud, Drive, Proton…), avec restauration compatible <code>.json</code> et <code>.txt</code>.</span>
+          <strong>📚 Accès direct au Wiki et au code source</strong>
+          <span>Ajout des boutons <em>Wiki</em> et <em>GitHub</em> dans l'en-tête (ainsi que le lien <em>Gitea</em>) pour consulter la documentation d'auto-hébergement ou le dépôt du projet en un geste.</span>
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.4, v2.3, v2.2 et v2.1)</summary>
+        <summary>Versions précédentes (v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
         <ul class="roadmap-list">
+          <li>
+            <strong>🌐 Nouveau bouton « Vers le cloud » (v2.6)</strong>
+            <span>En plus du bouton <em>Sauvegarder</em> (téléchargement direct en <code>.json</code> sur ton téléphone), le bouton <em>Vers le cloud</em> ouvre le menu de partage de ton téléphone pour déposer ta sauvegarde où tu le souhaites (Nextcloud, Drive, Proton…), avec restauration compatible <code>.json</code> et <code>.txt</code>.</span>
+          </li>
           <li>
             <strong>🔔 Rappels avant expiration de garantie (v2.4)</strong>
             <span>Bandeau d'alerte automatique dès qu'une garantie arrive à moins de 90 jours de l'échéance, et bouton <em>Rappel agenda</em> sur chaque fiche pour créer un événement calendrier 30 jours avant la fin (100 % local, sans serveur).</span>
@@ -286,6 +292,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2.6"></script>
+  <script src="app.js?v=2.7"></script>
 </body>
 </html>

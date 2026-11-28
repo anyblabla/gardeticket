@@ -76,7 +76,7 @@ main { max-width: 600px; margin: 1rem auto; padding: 0 1rem; }
 .backup-actions { display: flex; gap: 0.5rem; }
 .backup-actions > * { flex: 1; text-align: center; }
 
-button, label.btn-secondary, a.pdf-link {
+button, label.btn-secondary, a.pdf-link, a.btn-primary {
   border: none;
   border-radius: 10px;
   padding: 0.85rem 1rem;
@@ -554,4 +554,14 @@ dialog.fullscreen-viewer {
   .backup-actions .btn-label {
     font-size: 0.9rem;
   }
+}
+
+.guide-card a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.guide-card a:hover,
+.guide-card a:active {
+  text-decoration: underline;
 }

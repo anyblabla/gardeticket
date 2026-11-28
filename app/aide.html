@@ -8,13 +8,17 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.6">
+  <link rel="stylesheet" href="style.css?v=2.7">
 </head>
 <body>
   <header>
     <h1>📖 Mode d'emploi</h1>
     <p>Tout savoir pour bien utiliser GardeTicket au quotidien.</p>
-    <a href="index.html" class="btn-help">← Retour à mes tickets</a>
+    <div class="header-links">
+      <a href="index.html" class="btn-help">← Retour à mes tickets</a>
+      <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" class="btn-help">📚 Wiki</a>
+      <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" class="btn-help">💻 GitHub</a>
+    </div>
   </header>
 
   <main>
@@ -78,11 +82,21 @@
       </ul>
     </section>
 
+    <section class="card guide-card">
+      <h2>6. 📚 Documentation et code source</h2>
+      <p>GardeTicket est un logiciel libre que tu peux aussi héberger chez toi (Docker ou serveur web statique) :</p>
+      <ul class="guide-list">
+        <li><strong>📚 Wiki :</strong> <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener">Guide complet et installation</a></li>
+        <li><strong>💻 Dépôt GitHub :</strong> <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener">github.com/anyblabla/gardeticket</a></li>
+        <li><strong>🍵 Miroir Gitea :</strong> <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener">gitea.blablalinux.be/blablalinux/gardeticket</a></li>
+      </ul>
+    </section>
+
     <a href="index.html" class="btn-primary">← Retour à mes tickets</a>
   </main>
 
   <footer>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • v2.6</p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • v2.7</p>
   </footer>
 </body>
 </html>
