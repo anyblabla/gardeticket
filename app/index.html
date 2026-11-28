@@ -8,20 +8,18 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.8">
+  <link rel="stylesheet" href="style.css?v=2.9">
 </head>
 <body>
   <header>
     <h1>🧾 GardeTicket</h1>
-    <p>Tes tickets et garanties, stockés uniquement sur ton téléphone.</p>
+    <p>Tes garanties et tickets de courses, stockés uniquement sur ton téléphone.</p>
     <div class="header-links">
       <a href="aide.html" class="btn-help">📖 Mode d'emploi</a>
       <button type="button" id="btn-stats" class="btn-help">📊 Stats</button>
       <button type="button" id="btn-theme" class="btn-help" aria-expanded="false">🎨 Thème</button>
       <button type="button" id="btn-changelog" class="btn-help">✨ Nouveautés <span id="badge-new-version" class="badge-dot hidden" aria-label="Nouveau"></span></button>
       <button type="button" id="btn-roadmap" class="btn-help">🚀 À venir</button>
-      <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" class="btn-help">📚 Wiki</a>
-      <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" class="btn-help">💻 GitHub</a>
     </div>
     <div id="theme-picker" class="theme-picker hidden" role="group" aria-label="Choisir une couleur principale">
       <button type="button" class="theme-swatch" data-theme="teal" style="--swatch: #1C7176;" title="Sarcelle (défaut)" aria-label="Thème Sarcelle"></button>
@@ -41,9 +39,15 @@
   </div>
 
   <main>
+    <!-- Basculeur d'espace : Garanties vs Courses -->
+    <nav class="space-tabs" role="tablist" aria-label="Choisir l'espace">
+      <button type="button" id="tab-warranty" class="space-tab active" role="tab" aria-selected="true" data-space="warranty">🛡️ Garanties</button>
+      <button type="button" id="tab-grocery" class="space-tab" role="tab" aria-selected="false" data-space="grocery">🛒 Courses</button>
+    </nav>
+
     <!-- Actions principales -->
     <section class="actions-bar">
-      <button id="btn-toggle-form" class="btn-primary">+ Ajouter un ticket</button>
+      <button id="btn-toggle-form" class="btn-primary">+ Ajouter un ticket de garantie</button>
       <div class="backup-actions">
         <button id="btn-export" class="btn-secondary" title="Télécharger la sauvegarde sur ton téléphone"><span class="btn-icon">💾</span><span class="btn-label">Sauvegarder</span></button>
         <button id="btn-export-cloud" class="btn-secondary" title="Envoyer la sauvegarde vers ton cloud"><span class="btn-icon">🌐</span><span class="btn-label">Vers le cloud</span></button>
@@ -56,7 +60,7 @@
 
     <!-- Formulaire d'ajout / modification -->
     <form id="ticket-form" class="card hidden">
-      <h2 id="form-title">Nouveau ticket</h2>
+      <h2 id="form-title">Nouveau ticket de garantie</h2>
 
       <div class="field-group">
         <span class="field-label">Justificatif (photo ou PDF) <span id="file-req">*</span></span>
@@ -79,7 +83,7 @@
             Recadrage auto
           </label>
           <label class="checkbox-row">
-            <input type="checkbox" id="bw-filter">
+            <input type="checkbox" id="bw-filter" checked>
             🖨️ Scanner N&amp;B
           </label>
         </div>
@@ -104,23 +108,26 @@
       <img id="photo-preview" class="preview hidden" alt="Aperçu du ticket">
       <p id="pdf-preview" class="pdf-badge hidden">📄 Facture PDF prête à être enregistrée</p>
 
-      <label>
-        Nom de l'objet *
-        <input type="text" id="name" placeholder="Ex : Machine à laver, Grille-pain..." required>
-      </label>
+      <div id="form-fields-stack" class="form-fields-stack">
+        <label id="field-name-wrap">
+          <span id="label-name">Nom de l'objet *</span>
+          <input type="text" id="name" placeholder="Ex : Machine à laver, Grille-pain..." required>
+        </label>
 
-      <label>
-        Magasin
-        <input type="text" id="store" placeholder="Ex : Vanden Borre, Krëfel, Aldi...">
-      </label>
+        <label id="field-store-wrap">
+          <span id="label-store">Magasin</span>
+          <input type="text" id="store" list="stores-datalist" placeholder="Ex : Vanden Borre, Krëfel, Aldi...">
+          <datalist id="stores-datalist"></datalist>
+        </label>
+      </div>
 
       <div class="row">
         <label>
-          Date d'achat *
+          <span id="label-date">Date d'achat *</span>
           <input type="date" id="purchase-date" required>
         </label>
 
-        <label>
+        <label id="field-warranty-wrap">
           Garantie
           <select id="warranty-years">
             <option value="1">1 an</option>
@@ -134,12 +141,12 @@
 
       <div class="row">
         <label>
-          Prix (optionnel)
+          <span id="label-price">Prix (optionnel)</span>
           <input type="number" id="price" step="0.01" placeholder="Ex : 299.99">
         </label>
 
         <label>
-          Note / N° de série
+          <span id="label-notes">Note / N° de série</span>
           <input type="text" id="notes" placeholder="Ex : S/N 84920A">
         </label>
       </div>
@@ -150,10 +157,32 @@
       </div>
     </form>
 
+    <!-- Carte budget mensuel (visible uniquement dans l'espace Courses) -->
+    <section id="grocery-budget-card" class="card budget-card hidden" aria-label="Budget courses du mois">
+      <div class="month-nav">
+        <button type="button" id="btn-prev-month" class="btn-month" aria-label="Mois précédent">◀</button>
+        <strong id="grocery-month-label">Novembre 2026</strong>
+        <button type="button" id="btn-next-month" class="btn-month" aria-label="Mois suivant">▶</button>
+      </div>
+      <div class="budget-summary">
+        <div class="budget-main">
+          <span class="budget-lbl">Total courses du mois</span>
+          <span id="grocery-month-total" class="budget-amount">0,00 €</span>
+        </div>
+        <div class="budget-meta">
+          <span id="grocery-month-count">0 ticket</span>
+          <span id="grocery-month-avg">Moy. : 0,00 €</span>
+        </div>
+      </div>
+      <div class="budget-footer">
+        <button type="button" id="btn-cleanup-grocery" class="btn-small">🧹 Nettoyer +3 mois</button>
+      </div>
+    </section>
+
     <!-- Recherche et filtres -->
     <input type="search" id="search" placeholder="🔍 Rechercher un objet, magasin ou n° de série...">
 
-    <div class="filters" role="group" aria-label="Filtrer les tickets">
+    <div id="warranty-filters" class="filters" role="group" aria-label="Filtrer les tickets">
       <button type="button" class="filter-btn active" data-filter="all">Tous</button>
       <button type="button" class="filter-btn" data-filter="ok">En cours</button>
       <button type="button" class="filter-btn" data-filter="warn">Bientôt expirés</button>
@@ -170,7 +199,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p>💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener">Gitea</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.8</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.9</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -222,7 +251,7 @@
   <dialog id="modal-stats">
     <div class="modal-content">
       <h3>📊 Statistiques des achats</h3>
-      <p>Calculées localement à partir de tes tickets enregistrés :</p>
+      <p>Calculées localement (garanties et courses séparées) :</p>
       <div id="stats-content"></div>
       <div class="modal-buttons">
         <button type="button" id="btn-close-stats" class="btn-primary">Fermer</button>
@@ -233,20 +262,32 @@
   <!-- Modale des nouveautés de la version actuelle -->
   <dialog id="modal-changelog">
     <div class="modal-content">
-      <h3>✨ Nouveautés — Version 2.8</h3>
+      <h3>✨ Nouveautés — Version 2.9</h3>
       <p>Voici ce qu'apporte la version actuelle de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
-          <strong>📊 Statistiques des achats</strong>
-          <span>Appuie sur le bouton <em>Stats</em> dans l'en-tête pour voir le nombre de tickets, le montant total suivi, la valeur encore sous garantie ainsi que la répartition par année et par magasin.</span>
+          <strong>🛒 Nouvel espace « Courses » séparé</strong>
+          <span>Bascule entre <em>🛡️ Garanties</em> et <em>🛒 Courses</em> en haut de l'écran : tes tickets de supermarché sont isolés de tes appareils garantis, avec calcul automatique du budget courses par mois et nettoyage des tickets de plus de 3 mois.</span>
+        </li>
+        <li>
+          <strong>🖨️ Recadrage auto et Scanner N&amp;B par défaut</strong>
+          <span>Activés automatiquement sur tous tes nouveaux tickets (garanties et courses) pour des scans nets et légers, avec possibilité de décocher à tout moment.</span>
+        </li>
+        <li>
+          <strong>✨ Interface épurée et transitions douces</strong>
+          <span>En-tête simplifié pour aller à l'essentiel, voyant de mise à jour plus visible et micro-animations fluides à l'ouverture des menus et fenêtres.</span>
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
+        <summary>Versions précédentes (v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
         <ul class="roadmap-list">
           <li>
+            <strong>📊 Statistiques des achats (v2.8)</strong>
+            <span>Appuie sur le bouton <em>Stats</em> dans l'en-tête pour voir le nombre de tickets, le montant total suivi, la valeur encore sous garantie ainsi que la répartition par année et par magasin.</span>
+          </li>
+          <li>
             <strong>📚 Accès direct au Wiki et au code source (v2.7)</strong>
-            <span>Ajout des boutons <em>Wiki</em> et <em>GitHub</em> dans l'en-tête (ainsi que le lien <em>Gitea</em>) pour consulter la documentation d'auto-hébergement ou le dépôt du projet en un geste.</span>
+            <span>Ajout des liens vers la documentation d'auto-hébergement et le code source libre dans le mode d'emploi.</span>
           </li>
           <li>
             <strong>🌐 Nouveau bouton « Vers le cloud » (v2.6)</strong>
@@ -305,6 +346,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2.8"></script>
+  <script src="app.js?v=2.9"></script>
 </body>
 </html>

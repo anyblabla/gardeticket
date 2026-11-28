@@ -1,4 +1,4 @@
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 const THEME_COLORS = {
   teal: '#1C7176',
   ocean: '#1D4ED8',
@@ -19,6 +19,8 @@ let currentMediaType = 'image';
 let currentTicket = null;
 let editingTicketId = null;
 let currentFilter = 'all';
+let currentSpace = 'warranty'; // 'warranty' | 'grocery'
+let currentGroceryMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 let pendingImportItems = [];
 
 function initDB() {
@@ -33,6 +35,10 @@ function initDB() {
     req.onsuccess = (e) => { db = e.target.result; resolve(db); };
     req.onerror = (e) => reject(e);
   });
+}
+
+function getTicketSpace(ticket) {
+  return ticket.type === 'grocery' ? 'grocery' : 'warranty';
 }
 
 // Détection précise du ticket blanc (Otsu + composante centrale + resserrement des bords)
@@ -267,14 +273,47 @@ function formatEuro(amount) {
   return amount.toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 }
 
+function parsePrice(val) {
+  const raw = parseFloat(String(val || '').replace(',', '.'));
+  return !Number.isNaN(raw) && raw > 0 ? raw : 0;
+}
+
+function formatMonthLabel(ym) {
+  const [year, month] = ym.split('-').map(Number);
+  const d = new Date(year, month - 1, 1);
+  const label = d.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function shiftMonth(ym, delta) {
+  const [year, month] = ym.split('-').map(Number);
+  const d = new Date(year, month - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function updateStoresDatalist(tickets) {
+  const datalist = document.getElementById('stores-datalist');
+  const stores = [...new Set(
+    tickets
+      .filter(t => getTicketSpace(t) === currentSpace)
+      .map(t => (t.store || '').trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, 'fr'));
+
+  datalist.innerHTML = stores.map(s => `<option value="${escapeHTML(s)}">`).join('');
+}
+
 async function renderStats() {
   const container = document.getElementById('stats-content');
-  const tickets = await getAllTicketsAsync();
+  const allTickets = await getAllTicketsAsync();
 
-  if (tickets.length === 0) {
+  if (allTickets.length === 0) {
     container.innerHTML = '<p class="empty-msg">Aucun ticket enregistré pour le moment.</p>';
     return;
   }
+
+  const warrantyTickets = allTickets.filter(t => getTicketSpace(t) === 'warranty');
+  const groceryTickets = allTickets.filter(t => getTicketSpace(t) === 'grocery');
 
   let totalSpent = 0;
   let activeSpent = 0;
@@ -283,16 +322,13 @@ async function renderStats() {
   const byYear = {};
   const byStore = {};
 
-  tickets.forEach(t => {
+  warrantyTickets.forEach(t => {
     const w = getWarrantyStatus(t.purchaseDate, t.warrantyYears);
     const isUnderWarranty = w.status !== 'expired';
     if (isUnderWarranty) activeCount++;
 
-    const rawPrice = parseFloat(String(t.price || '').replace(',', '.'));
-    const hasPrice = !Number.isNaN(rawPrice) && rawPrice > 0;
-    const price = hasPrice ? rawPrice : 0;
-
-    if (hasPrice) {
+    const price = parsePrice(t.price);
+    if (price > 0) {
       pricedCount++;
       totalSpent += price;
       if (isUnderWarranty) activeSpent += price;
@@ -309,17 +345,28 @@ async function renderStats() {
     byStore[storeName].total += price;
   });
 
+  let groceryTotal = 0;
+  const groceryByStore = {};
+  groceryTickets.forEach(t => {
+    const price = parsePrice(t.price);
+    groceryTotal += price;
+    const storeName = (t.store || '').trim() || 'Non précisé';
+    if (!groceryByStore[storeName]) groceryByStore[storeName] = { count: 0, total: 0 };
+    groceryByStore[storeName].count++;
+    groceryByStore[storeName].total += price;
+  });
+
   const yearEntries = Object.entries(byYear).sort((a, b) => b[0].localeCompare(a[0]));
   const maxYearVal = Math.max(...yearEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
 
-  const storeEntries = Object.entries(byStore).sort((a, b) => {
-    if (b[1].total !== a[1].total) return b[1].total - a[1].total;
-    return b[1].count - a[1].count;
-  });
+  const storeEntries = Object.entries(byStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
   const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
 
-  const buildBarsHTML = (entries, maxVal) => entries.map(([label, d]) => {
-    const metric = totalSpent > 0 ? d.total : d.count;
+  const groceryStoreEntries = Object.entries(groceryByStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
+  const maxGroceryStoreVal = Math.max(...groceryStoreEntries.map(([, d]) => (groceryTotal > 0 ? d.total : d.count)), 1);
+
+  const buildBarsHTML = (entries, maxVal, refTotal) => entries.map(([label, d]) => {
+    const metric = refTotal > 0 ? d.total : d.count;
     const pct = Math.max(4, Math.round((metric / maxVal) * 100));
     const rightText = d.total > 0
       ? `${formatEuro(d.total)} (${d.count})`
@@ -338,29 +385,44 @@ async function renderStats() {
   }).join('');
 
   container.innerHTML = `
-    <div class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-num">${tickets.length}</span>
-        <span class="stat-lbl">Ticket${tickets.length > 1 ? 's' : ''} (${activeCount} sous garantie)</span>
+    <div class="stat-section">
+      <h4>🛡️ Équipements et garanties</h4>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-num">${warrantyTickets.length}</span>
+          <span class="stat-lbl">Ticket${warrantyTickets.length > 1 ? 's' : ''} (${activeCount} sous garantie)</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">${formatEuro(totalSpent)}</span>
+          <span class="stat-lbl">Total suivi (${pricedCount} avec prix)</span>
+        </div>
+        <div class="stat-card stat-card-wide">
+          <span class="stat-num">${formatEuro(activeSpent)}</span>
+          <span class="stat-lbl">Valeur des appareils encore couverts par la garantie</span>
+        </div>
       </div>
-      <div class="stat-card">
-        <span class="stat-num">${formatEuro(totalSpent)}</span>
-        <span class="stat-lbl">Total suivi (${pricedCount} avec prix)</span>
-      </div>
-      <div class="stat-card stat-card-wide">
-        <span class="stat-num">${formatEuro(activeSpent)}</span>
-        <span class="stat-lbl">Valeur des appareils encore couverts par la garantie</span>
-      </div>
+      ${yearEntries.length ? `<div class="stat-bars">${buildBarsHTML(yearEntries, maxYearVal, totalSpent)}</div>` : ''}
     </div>
 
+    ${storeEntries.length ? `
     <div class="stat-section">
-      <h4>📅 Répartition par année</h4>
-      <div class="stat-bars">${buildBarsHTML(yearEntries, maxYearVal)}</div>
-    </div>
+      <h4>🏪 Magasins (garanties)</h4>
+      <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal, totalSpent)}</div>
+    </div>` : ''}
 
     <div class="stat-section">
-      <h4>🏪 Répartition par magasin</h4>
-      <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal)}</div>
+      <h4>🛒 Tickets de courses</h4>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-num">${groceryTickets.length}</span>
+          <span class="stat-lbl">Ticket${groceryTickets.length > 1 ? 's' : ''} conservé${groceryTickets.length > 1 ? 's' : ''}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">${formatEuro(groceryTotal)}</span>
+          <span class="stat-lbl">Total des courses suivies</span>
+        </div>
+      </div>
+      ${groceryStoreEntries.length ? `<div class="stat-bars">${buildBarsHTML(groceryStoreEntries, maxGroceryStoreVal, groceryTotal)}</div>` : ''}
     </div>
   `;
 }
@@ -371,14 +433,74 @@ function renderTickets() {
   const store = tx.objectStore(STORE_NAME);
 
   store.getAll().onsuccess = (e) => {
+    const rawAll = e.target.result || [];
+    updateStoresDatalist(rawAll);
+
     const list = document.getElementById('tickets-list');
     list.innerHTML = '';
 
-    const allTickets = e.target.result
+    const alertBanner = document.getElementById('expiry-alert-banner');
+
+    if (currentSpace === 'grocery') {
+      alertBanner.classList.add('hidden');
+      const groceryAll = rawAll.filter(t => getTicketSpace(t) === 'grocery');
+
+      // Calcul du budget pour le mois sélectionné (ou global si recherche active)
+      const monthTickets = groceryAll.filter(t => (t.purchaseDate || '').startsWith(currentGroceryMonth));
+      const monthTotal = monthTickets.reduce((acc, t) => acc + parsePrice(t.price), 0);
+      const monthAvg = monthTickets.length > 0 ? monthTotal / monthTickets.length : 0;
+
+      document.getElementById('grocery-month-label').textContent = formatMonthLabel(currentGroceryMonth);
+      document.getElementById('grocery-month-total').textContent = formatEuro(monthTotal);
+      document.getElementById('grocery-month-count').textContent = `${monthTickets.length} ticket${monthTickets.length > 1 ? 's' : ''}`;
+      document.getElementById('grocery-month-avg').textContent = `Moy. : ${formatEuro(monthAvg)}`;
+
+      const baseList = searchTerm ? groceryAll : monthTickets;
+      const tickets = baseList
+        .filter(t => {
+          if (!searchTerm) return true;
+          return (t.name || '').toLowerCase().includes(searchTerm)
+            || (t.store || '').toLowerCase().includes(searchTerm)
+            || (t.notes || '').toLowerCase().includes(searchTerm);
+        })
+        .sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
+
+      if (tickets.length === 0) {
+        list.innerHTML = searchTerm
+          ? '<p class="empty-msg">Aucun ticket de courses trouvé pour cette recherche.</p>'
+          : `<p class="empty-msg">Aucun ticket de courses pour ${formatMonthLabel(currentGroceryMonth)}.</p>`;
+        return;
+      }
+
+      tickets.forEach(ticket => {
+        const isPdf = ticket.mediaType === 'pdf' || (ticket.image && ticket.image.startsWith('data:application/pdf'));
+        const priceVal = parsePrice(ticket.price);
+        const titleText = (ticket.store || '').trim() || ticket.name;
+        const subTitle = (ticket.store && ticket.name && ticket.name !== `Courses — ${ticket.store}`)
+          ? `${escapeHTML(ticket.name)} • `
+          : '';
+
+        const div = document.createElement('div');
+        div.className = 'ticket-item grocery';
+        div.innerHTML = `
+          <div class="ticket-info">
+            <h3>${isPdf ? '📄 ' : '🛒 '}${escapeHTML(titleText)}</h3>
+            <p>${subTitle}${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${ticket.notes ? ' • ' + escapeHTML(ticket.notes) : ''}</p>
+          </div>
+          <span class="badge grocery">${priceVal > 0 ? formatEuro(priceVal) : 'Sans montant'}</span>
+        `;
+        div.onclick = () => openModal(ticket, null);
+        list.appendChild(div);
+      });
+      return;
+    }
+
+    // Espace Garanties (strictement isolé des tickets de courses)
+    const allTickets = rawAll
+      .filter(t => getTicketSpace(t) === 'warranty')
       .map(t => ({ ...t, warranty: getWarrantyStatus(t.purchaseDate, t.warrantyYears) }));
 
     const warnCount = allTickets.filter(t => t.warranty.status === 'warn').length;
-    const alertBanner = document.getElementById('expiry-alert-banner');
     if (warnCount > 0 && currentFilter !== 'warn') {
       alertBanner.innerHTML = `<span>⚠️ ${warnCount} garantie${warnCount > 1 ? 's' : ''} arrive${warnCount > 1 ? 'nt' : ''} bientôt à échéance</span><span class="alert-cta">Voir →</span>`;
       alertBanner.classList.remove('hidden');
@@ -421,17 +543,25 @@ function renderTickets() {
 
 function openModal(ticket, warranty) {
   currentTicket = ticket;
+  const isGrocery = getTicketSpace(ticket) === 'grocery';
   const isPdf = ticket.mediaType === 'pdf' || (ticket.image && ticket.image.startsWith('data:application/pdf'));
 
   document.getElementById('modal-title').textContent = ticket.name;
-  document.getElementById('modal-details').textContent =
-    `${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
 
   const btnReminder = document.getElementById('btn-reminder');
-  if (parseInt(ticket.warrantyYears) === 99 || warranty.status === 'expired') {
+  if (isGrocery) {
+    const priceVal = parsePrice(ticket.price);
+    document.getElementById('modal-details').textContent =
+      `${ticket.store ? ticket.store + ' — ' : ''}Courses du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${priceVal > 0 ? ' • ' + formatEuro(priceVal) : ''}`;
     btnReminder.classList.add('hidden');
   } else {
-    btnReminder.classList.remove('hidden');
+    document.getElementById('modal-details').textContent =
+      `${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
+    if (parseInt(ticket.warrantyYears) === 99 || warranty.status === 'expired') {
+      btnReminder.classList.add('hidden');
+    } else {
+      btnReminder.classList.remove('hidden');
+    }
   }
 
   const notesEl = document.getElementById('modal-notes');
@@ -473,6 +603,7 @@ function formatICSDate(dateObj, timePart = '090000') {
 }
 
 function downloadWarrantyReminder(ticket) {
+  if (getTicketSpace(ticket) === 'grocery') return;
   const years = parseInt(ticket.warrantyYears);
   if (years === 99) return;
 
@@ -535,6 +666,47 @@ function resetManualSliders() {
   });
 }
 
+function syncFormUIForSpace(space = currentSpace) {
+  const isGrocery = space === 'grocery';
+  const stack = document.getElementById('form-fields-stack');
+  const nameInput = document.getElementById('name');
+  const storeInput = document.getElementById('store');
+  const warrantyWrap = document.getElementById('field-warranty-wrap');
+
+  stack.classList.toggle('grocery-order', isGrocery);
+  warrantyWrap.classList.toggle('hidden', isGrocery);
+
+  if (isGrocery) {
+    document.getElementById('label-store').textContent = 'Magasin *';
+    storeInput.required = true;
+    storeInput.placeholder = 'Ex : Colruyt, Aldi, Delhaize, Lidl...';
+
+    document.getElementById('label-name').textContent = 'Libellé (optionnel)';
+    nameInput.required = false;
+    nameInput.placeholder = 'Ex : Courses semaine (auto si vide)';
+
+    document.getElementById('label-date').textContent = 'Date des courses *';
+    document.getElementById('label-price').textContent = 'Montant total (€)';
+    document.getElementById('price').placeholder = 'Ex : 64.50';
+    document.getElementById('label-notes').textContent = 'Note (optionnel)';
+    document.getElementById('notes').placeholder = 'Ex : Plein semaine, promo...';
+  } else {
+    document.getElementById('label-name').textContent = "Nom de l'objet *";
+    nameInput.required = true;
+    nameInput.placeholder = 'Ex : Machine à laver, Grille-pain...';
+
+    document.getElementById('label-store').textContent = 'Magasin';
+    storeInput.required = false;
+    storeInput.placeholder = 'Ex : Vanden Borre, Krëfel, Aldi...';
+
+    document.getElementById('label-date').textContent = "Date d'achat *";
+    document.getElementById('label-price').textContent = 'Prix (optionnel)';
+    document.getElementById('price').placeholder = 'Ex : 299.99';
+    document.getElementById('label-notes').textContent = 'Note / N° de série';
+    document.getElementById('notes').placeholder = 'Ex : S/N 84920A';
+  }
+}
+
 function resetFormState() {
   const form = document.getElementById('ticket-form');
   form.reset();
@@ -543,16 +715,55 @@ function resetFormState() {
   currentRotation = 0;
   currentMediaData = '';
   currentMediaType = 'image';
-  document.getElementById('form-title').textContent = 'Nouveau ticket';
+
+  const isGrocery = currentSpace === 'grocery';
+  syncFormUIForSpace(currentSpace);
+
+  document.getElementById('form-title').textContent = isGrocery
+    ? 'Nouveau ticket de courses'
+    : 'Nouveau ticket de garantie';
   document.getElementById('file-req').textContent = '*';
   document.getElementById('purchase-date').valueAsDate = new Date();
   document.getElementById('photo-preview').classList.add('hidden');
   document.getElementById('pdf-preview').classList.add('hidden');
   document.getElementById('crop-option').classList.add('hidden');
   document.getElementById('manual-crop-box').classList.add('hidden');
+  // Recadrage auto et Scanner N&B actifs par défaut dans les deux espaces
   document.getElementById('auto-crop').checked = true;
-  document.getElementById('bw-filter').checked = false;
+  document.getElementById('bw-filter').checked = true;
   resetManualSliders();
+}
+
+function setActiveSpace(space) {
+  currentSpace = space === 'grocery' ? 'grocery' : 'warranty';
+  const isGrocery = currentSpace === 'grocery';
+
+  document.getElementById('tab-warranty').classList.toggle('active', !isGrocery);
+  document.getElementById('tab-warranty').setAttribute('aria-selected', !isGrocery ? 'true' : 'false');
+  document.getElementById('tab-grocery').classList.toggle('active', isGrocery);
+  document.getElementById('tab-grocery').setAttribute('aria-selected', isGrocery ? 'true' : 'false');
+
+  document.getElementById('btn-toggle-form').textContent = isGrocery
+    ? '+ Ajouter un ticket de courses'
+    : '+ Ajouter un ticket de garantie';
+
+  document.getElementById('grocery-budget-card').classList.toggle('hidden', !isGrocery);
+  document.getElementById('warranty-filters').classList.toggle('hidden', isGrocery);
+  document.getElementById('search').placeholder = isGrocery
+    ? '🔍 Rechercher un magasin ou une note...'
+    : '🔍 Rechercher un objet, magasin ou n° de série...';
+
+  const list = document.getElementById('tickets-list');
+  list.classList.remove('space-switch');
+  void list.offsetWidth;
+  list.classList.add('space-switch');
+
+  const form = document.getElementById('ticket-form');
+  if (!form.classList.contains('hidden')) {
+    form.classList.add('hidden');
+  }
+  resetFormState();
+  renderTickets();
 }
 
 async function refreshImagePreview() {
@@ -633,7 +844,7 @@ function getAllTicketsAsync() {
 
 // Empreinte unique d'un ticket pour détecter les doublons même si l'ID a changé
 function getTicketSignature(t) {
-  return `${(t.name || '').trim().toLowerCase()}|${t.purchaseDate || ''}|${(t.store || '').trim().toLowerCase()}|${t.price || ''}`;
+  return `${getTicketSpace(t)}|${(t.name || '').trim().toLowerCase()}|${t.purchaseDate || ''}|${(t.store || '').trim().toLowerCase()}|${t.price || ''}`;
 }
 
 function executeImport(items, replaceAll) {
@@ -646,6 +857,7 @@ function executeImport(items, replaceAll) {
     let count = 0;
     items.forEach(item => {
       if (!item || !item.name || !item.purchaseDate) return;
+      if (!item.type) item.type = 'warranty';
       const sig = getTicketSignature(item);
       if (seenSigs.has(sig)) return;
       seenSigs.add(sig);
@@ -667,6 +879,7 @@ function executeImport(items, replaceAll) {
 
       items.forEach(item => {
         if (!item || !item.name || !item.purchaseDate) return;
+        if (!item.type) item.type = 'warranty';
         const sig = getTicketSignature(item);
         if ((item.id && existingIds.has(item.id)) || existingSigs.has(sig)) {
           skipped++;
@@ -710,8 +923,46 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyColorTheme(localStorage.getItem('gardeticket_theme') || 'teal');
 
   await initDB();
-  resetFormState();
-  renderTickets();
+  setActiveSpace('warranty');
+
+  // Navigation entre les espaces Garanties et Courses
+  document.getElementById('tab-warranty').onclick = () => setActiveSpace('warranty');
+  document.getElementById('tab-grocery').onclick = () => setActiveSpace('grocery');
+
+  // Navigation mensuelle du budget courses
+  document.getElementById('btn-prev-month').onclick = () => {
+    currentGroceryMonth = shiftMonth(currentGroceryMonth, -1);
+    renderTickets();
+  };
+  document.getElementById('btn-next-month').onclick = () => {
+    currentGroceryMonth = shiftMonth(currentGroceryMonth, 1);
+    renderTickets();
+  };
+
+  // Nettoyage des tickets de courses de plus de 3 mois
+  document.getElementById('btn-cleanup-grocery').onclick = async () => {
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - 3);
+    const cutoffStr = cutoff.toISOString().slice(0, 10);
+
+    const all = await getAllTicketsAsync();
+    const oldGrocery = all.filter(t => getTicketSpace(t) === 'grocery' && (t.purchaseDate || '') < cutoffStr);
+
+    if (oldGrocery.length === 0) {
+      alert('Aucun ticket de courses de plus de 3 mois à nettoyer.');
+      return;
+    }
+
+    if (confirm(`Supprimer ${oldGrocery.length} ticket(s) de courses datant de plus de 3 mois (avant le ${cutoff.toLocaleDateString('fr-BE')}) ?\n\nTes tickets de garanties ne seront pas touchés.`)) {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      oldGrocery.forEach(t => store.delete(t.id));
+      tx.oncomplete = () => {
+        renderTickets();
+        alert(`${oldGrocery.length} ancien(s) ticket(s) de courses supprimé(s).`);
+      };
+    }
+  };
 
   if ('serviceWorker' in navigator) {
     let hadController = Boolean(navigator.serviceWorker.controller);
@@ -765,16 +1016,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Modale des nouveautés (version actuelle)
   const changelogModal = document.getElementById('modal-changelog');
+  const btnChangelog = document.getElementById('btn-changelog');
   const badgeNewVersion = document.getElementById('badge-new-version');
   if (localStorage.getItem('gardeticket_seen_version') !== APP_VERSION) {
     badgeNewVersion.classList.remove('hidden');
+    btnChangelog.classList.add('has-update');
   }
   const openChangelog = () => {
     localStorage.setItem('gardeticket_seen_version', APP_VERSION);
     badgeNewVersion.classList.add('hidden');
+    btnChangelog.classList.remove('has-update');
     changelogModal.showModal();
   };
-  document.getElementById('btn-changelog').onclick = openChangelog;
+  btnChangelog.onclick = openChangelog;
   document.getElementById('btn-version-footer').onclick = openChangelog;
   document.getElementById('btn-close-changelog').onclick = () => changelogModal.close();
 
@@ -835,12 +1089,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const storeVal = document.getElementById('store').value.trim();
+    let nameVal = document.getElementById('name').value.trim();
+    const isGrocery = currentSpace === 'grocery';
+
+    if (isGrocery && !nameVal) {
+      nameVal = storeVal ? `Courses — ${storeVal}` : 'Courses';
+    }
+
+    const purchaseDateVal = document.getElementById('purchase-date').value;
+
     const ticket = {
       id: editingTicketId || Date.now().toString(),
-      name: document.getElementById('name').value.trim(),
-      store: document.getElementById('store').value.trim(),
-      purchaseDate: document.getElementById('purchase-date').value,
-      warrantyYears: document.getElementById('warranty-years').value,
+      type: isGrocery ? 'grocery' : 'warranty',
+      name: nameVal,
+      store: storeVal,
+      purchaseDate: purchaseDateVal,
+      warrantyYears: isGrocery ? '0' : document.getElementById('warranty-years').value,
       price: document.getElementById('price').value,
       notes: document.getElementById('notes').value.trim(),
       mediaType: currentMediaType,
@@ -850,6 +1115,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).put(ticket);
     tx.oncomplete = () => {
+      if (isGrocery && purchaseDateVal) {
+        currentGroceryMonth = purchaseDateVal.slice(0, 7);
+      }
       form.classList.add('hidden');
       resetFormState();
       renderTickets();
@@ -903,19 +1171,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!currentTicket) return;
     document.getElementById('modal-ticket').close();
 
+    const ticketSpace = getTicketSpace(currentTicket);
+    if (ticketSpace !== currentSpace) {
+      setActiveSpace(ticketSpace);
+    }
+
     editingTicketId = currentTicket.id;
     currentMediaData = currentTicket.image;
     currentMediaType = currentTicket.mediaType || (currentTicket.image.startsWith('data:application/pdf') ? 'pdf' : 'image');
     rawSelectedImage = currentMediaType === 'image' ? currentTicket.image : '';
     currentRotation = 0;
     resetManualSliders();
+    syncFormUIForSpace(ticketSpace);
 
-    document.getElementById('form-title').textContent = 'Modifier le ticket';
+    document.getElementById('form-title').textContent = ticketSpace === 'grocery'
+      ? 'Modifier le ticket de courses'
+      : 'Modifier le ticket de garantie';
     document.getElementById('file-req').textContent = '(laisser vide pour conserver)';
     document.getElementById('name').value = currentTicket.name;
     document.getElementById('store').value = currentTicket.store || '';
     document.getElementById('purchase-date').value = currentTicket.purchaseDate;
-    document.getElementById('warranty-years').value = currentTicket.warrantyYears;
+    document.getElementById('warranty-years').value = currentTicket.warrantyYears || '2';
     document.getElementById('price').value = currentTicket.price || '';
     document.getElementById('notes').value = currentTicket.notes || '';
 

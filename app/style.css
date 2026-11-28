@@ -72,6 +72,32 @@ header p { margin: 0; font-size: 0.9rem; opacity: 0.95; }
 
 main { max-width: 600px; margin: 1rem auto; padding: 0 1rem; }
 
+/* Onglets d'espace : Garanties / Courses */
+.space-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  background: var(--card);
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 0.85rem;
+}
+.space-tab {
+  padding: 0.65rem 0.5rem;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.space-tab:active { transform: scale(0.98); }
+.space-tab.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
 .actions-bar { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; }
 .backup-actions { display: flex; gap: 0.5rem; }
 .backup-actions > * { flex: 1; text-align: center; }
@@ -102,6 +128,129 @@ button, label.btn-secondary, a.pdf-link, a.btn-primary {
 .card h2 { margin-top: 0; font-size: 1.2rem; }
 .hidden { display: none !important; }
 
+/* Micro-animations légères (GPU-friendly) */
+@keyframes uiPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pulseRedHalo {
+  0%, 100% {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(239, 68, 68, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 9px rgba(239, 68, 68, 0);
+    transform: scale(1.12);
+  }
+}
+
+#ticket-form:not(.hidden),
+#grocery-budget-card:not(.hidden),
+#theme-picker:not(.hidden),
+.manual-crop:not(.hidden),
+.tickets-grid.space-switch {
+  animation: uiPopIn 0.17s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+dialog[open] {
+  animation: modalPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+dialog[open]::backdrop {
+  animation: backdropFadeIn 0.18s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ticket-form:not(.hidden),
+  #grocery-budget-card:not(.hidden),
+  #theme-picker:not(.hidden),
+  .manual-crop:not(.hidden),
+  .tickets-grid.space-switch,
+  dialog[open],
+  dialog[open]::backdrop,
+  .badge-dot {
+    animation: none !important;
+  }
+}
+
+/* Carte Budget mensuel des courses */
+.budget-card {
+  padding: 1rem 1.1rem;
+  border-left: 5px solid var(--accent);
+}
+.month-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.7rem;
+}
+.month-nav strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+.btn-month {
+  padding: 0.35rem 0.75rem;
+  background: var(--btn-sec);
+  color: var(--text);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.budget-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.budget-lbl {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.1rem;
+}
+.budget-amount {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.budget-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.budget-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
 .field-group { margin-bottom: 0.85rem; }
 .field-label { display: block; font-weight: 600; font-size: 0.95rem; margin-bottom: 0.4rem; }
 .upload-choices { display: flex; gap: 0.5rem; }
@@ -119,6 +268,17 @@ button, label.btn-secondary, a.pdf-link, a.btn-primary {
   margin: 0;
 }
 .btn-upload:active { background: var(--btn-sec); }
+
+.form-fields-stack {
+  display: flex;
+  flex-direction: column;
+}
+.form-fields-stack.grocery-order #field-store-wrap {
+  order: 1;
+}
+.form-fields-stack.grocery-order #field-name-wrap {
+  order: 2;
+}
 
 form label { display: block; font-weight: 600; margin-bottom: 0.85rem; font-size: 0.95rem; }
 form input[type="text"], form input[type="date"], form input[type="number"], form select {
@@ -250,6 +410,7 @@ form input[type="text"], form input[type="date"], form input[type="number"], for
 }
 .ticket-item.warn { border-left-color: var(--warn); }
 .ticket-item.expired { border-left-color: var(--expired); opacity: 0.75; }
+.ticket-item.grocery { border-left-color: var(--accent); }
 
 .ticket-info h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
 .ticket-info p { margin: 0; color: var(--muted); font-size: 0.85rem; }
@@ -263,6 +424,7 @@ form input[type="text"], form input[type="date"], form input[type="number"], for
 .badge.ok { background: #dcfce7; color: #15803d; }
 .badge.warn { background: #fef3c7; color: #b45309; }
 .badge.expired { background: #e2e8f0; color: #475569; }
+.badge.grocery { background: #ffedd5; color: #c2410c; }
 
 footer {
   max-width: 600px;
@@ -274,14 +436,25 @@ footer {
   border-top: 1px solid var(--border);
 }
 footer p { margin: 0.4rem 0; }
-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
-footer .author { margin-top: 0.85rem; }
+footer .author {
+  margin-top: 0.9rem;
+  font-size: 0.78rem;
+  opacity: 0.82;
+}
+footer .author a {
+  color: var(--muted);
+  text-decoration: underline;
+  font-weight: 500;
+}
+footer .author a:hover {
+  color: var(--accent);
+}
 .btn-link-version {
   background: none;
-  color: var(--accent);
+  color: var(--muted);
   padding: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 600;
   text-decoration: underline;
 }
 
@@ -320,7 +493,7 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 .stat-card {
   background: var(--input-bg);
@@ -356,7 +529,7 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  max-height: 170px;
+  max-height: 160px;
   overflow-y: auto;
   padding-right: 0.2rem;
 }
@@ -460,13 +633,19 @@ dialog.fullscreen-viewer {
   text-decoration: none;
 }
 .btn-help:active { background: rgba(255, 255, 255, 0.28); }
+.btn-help.has-update {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: #ffffff;
+}
 .badge-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
+  margin-left: 0.15rem;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px #ffffff;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(239, 68, 68, 0.55);
+  animation: pulseRedHalo 1.8s ease-in-out infinite;
 }
 
 .theme-picker {

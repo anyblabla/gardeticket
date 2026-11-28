@@ -8,7 +8,7 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.8">
+  <link rel="stylesheet" href="style.css?v=2.9">
 </head>
 <body>
   <header>
@@ -16,15 +16,13 @@
     <p>Tout savoir pour bien utiliser GardeTicket au quotidien.</p>
     <div class="header-links">
       <a href="index.html" class="btn-help">← Retour à mes tickets</a>
-      <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" class="btn-help">📚 Wiki</a>
-      <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" class="btn-help">💻 GitHub</a>
     </div>
   </header>
 
   <main>
     <section class="card guide-card">
       <h2>1. Installer l'application sur ton téléphone</h2>
-      <p>GardeTicket est conçue <strong>exclusivement pour les smartphones et tablettes</strong> (l'accès depuis un ordinateur de bureau est bloqué). Elle fonctionne directement dans ton navigateur mobile, et tu peux l'installer comme une vraie application sur ton écran d'accueil :</p>
+      <p>GardeTicket fonctionne directement dans ton navigateur mobile, et tu peux l'installer comme une vraie application sur ton écran d'accueil :</p>
       <ul class="guide-list">
         <li><strong>Sur Android (Chrome, Vivaldi, Brave...) :</strong> ouvre le menu en haut ou en bas (les trois points) et appuie sur <em>« Ajouter à l'écran d'accueil »</em> ou <em>« Installer l'application »</em>.</li>
         <li><strong>Sur iPhone (Safari) :</strong> appuie sur le bouton <em>Partager</em> (le carré avec une flèche vers le haut) puis sur <em>« Sur l'écran d'accueil »</em>.</li>
@@ -35,29 +33,38 @@
     </section>
 
     <section class="card guide-card">
-      <h2>2. Ajouter un ticket ou une facture</h2>
-      <p>Appuie sur le bouton <strong>+ Ajouter un ticket</strong> :</p>
+      <h2>2. Deux espaces séparés : 🛡️ Garanties et 🛒 Courses</h2>
+      <p>En haut de l'écran principal, deux onglets permettent de garder tes achats bien rangés sans jamais les mélanger :</p>
+      <ul class="guide-list">
+        <li><strong>🛡️ Garanties :</strong> regroupe tes appareils, factures et équipements garantis avec le suivi des échéances et le bandeau d'alerte à 90 jours.</li>
+        <li><strong>🛒 Courses :</strong> un espace dédié aux tickets de supermarché avec le calcul automatique du <strong>budget courses du mois</strong>, la navigation mois par mois et un bouton <em>🧹 Nettoyer +3 mois</em> pour alléger tes sauvegardes sans toucher à tes garanties.</li>
+      </ul>
+    </section>
+
+    <section class="card guide-card">
+      <h2>3. Ajouter un ticket ou une facture</h2>
+      <p>Sélectionne l'espace souhaité (<em>Garanties</em> ou <em>Courses</em>), puis appuie sur <strong>+ Ajouter un ticket de garantie</strong> ou <strong>+ Ajouter un ticket de courses</strong> :</p>
       <ul class="guide-list">
         <li><strong>📷 Prendre une photo :</strong> ouvre directement l'appareil photo pour scanner ton ticket papier. Pose-le bien à plat sur un fond sombre ou contrasté.</li>
         <li><strong>📁 Galerie / PDF :</strong> permet de choisir une photo déjà prise ou d'importer une facture PDF reçue par mail.</li>
-        <li><strong>Recadrage auto &amp; ✂️ Ajuster :</strong> l'application découpe automatiquement autour du ticket. Si un bord dépasse encore, appuie sur <em>Ajuster</em> pour régler les 4 côtés avec les curseurs.</li>
-        <li><strong>🖨️ Scanner N&amp;B :</strong> très pratique pour les vieux tickets effacés ou très pâles, cette option renforce le contraste en noir et blanc.</li>
+        <li><strong>Recadrage auto &amp; ✂️ Ajuster :</strong> l'application découpe automatiquement autour du ticket (en mode Garanties comme en mode Courses). Si un bord dépasse encore, appuie sur <em>Ajuster</em> pour régler les 4 côtés avec les curseurs.</li>
+        <li><strong>🖨️ Scanner N&amp;B :</strong> activé par défaut pour garder des tickets légers et ultra lisibles même quand l'encre thermique pâlit (tu peux le décocher à tout moment si tu photographies une étiquette ou un document en couleur).</li>
         <li><strong>Note / N° de série :</strong> note ici le numéro de série de l'appareil (souvent écrit au dos). Tu pourras le retrouver facilement grâce à la barre de recherche.</li>
       </ul>
     </section>
 
     <section class="card guide-card">
-      <h2>3. Comprendre les couleurs, rappels et statistiques</h2>
+      <h2>4. Comprendre les couleurs, rappels et statistiques</h2>
       <ul class="guide-list">
         <li><span class="badge ok">Fin : JJ/MM/AAAA</span> <strong>Bordure verte :</strong> ton appareil est encore couvert par la garantie.</li>
         <li><span class="badge warn">XX j restants</span> <strong>Bordure orange :</strong> la garantie arrive à échéance dans moins de 3 mois. Un bandeau d'alerte s'affiche automatiquement en haut de ta liste pour les repérer en un coup d'œil.</li>
         <li><span class="badge expired">Expirée</span> <strong>Bordure grise :</strong> la garantie est terminée, mais le ticket reste conservé comme preuve d'achat.</li>
-        <li><strong>📊 Stats :</strong> depuis l'en-tête, affiche le montant total de tes achats suivis, la valeur encore sous garantie ainsi que la répartition par année et par magasin.</li>
+        <li><strong>📊 Stats :</strong> depuis l'en-tête, affiche séparément les statistiques de tes équipements garantis et celles de tes tickets de courses.</li>
       </ul>
     </section>
 
     <section class="card guide-card">
-      <h2>4. Consulter, programmer un rappel et envoyer au SAV</h2>
+      <h2>5. Consulter, programmer un rappel et envoyer au SAV</h2>
       <p>Appuie sur n'importe quel ticket de ta liste pour ouvrir sa fiche :</p>
       <ul class="guide-list">
         <li><strong>Zoom plein écran :</strong> touche la photo du ticket pour l'ouvrir en grand et zoomer avec deux doigts sur les petits caractères ou le code-barres.</li>
@@ -73,31 +80,26 @@
     </section>
 
     <section class="card guide-card">
-      <h2>5. 🔒 Vie privée et sauvegardes (Important)</h2>
+      <h2>6. 🔒 Vie privée et sauvegardes (Important)</h2>
       <p>Pour respecter ta vie privée, <strong>aucune donnée n'est envoyée sur internet</strong>. Tout est enregistré uniquement dans la mémoire de ton téléphone.</p>
       <ul class="guide-list">
         <li><strong>⚠️ Attention :</strong> si tu vides le cache et les données de ton navigateur, si tu désinstalles le navigateur ou si tu changes de téléphone, tes tickets seront effacés.</li>
-        <li><strong>💾 Sauvegarder :</strong> télécharge directement ton fichier de secours (<code>gardeticket-sauvegarde-....json</code>) dans le dossier <em>Téléchargements</em> de ton téléphone.</li>
+        <li><strong>💾 Sauvegarder :</strong> télécharge directement ton fichier de secours (<code>gardeticket-sauvegarde-....json</code>) dans le dossier <em>Téléchargements</em> de ton téléphone (il inclut tes garanties et tes courses).</li>
         <li><strong>🌐 Vers le cloud :</strong> ouvre le menu de partage de ton téléphone avec ta sauvegarde (<code>gardeticket-sauvegarde-....txt</code>) pour la déposer directement dans ton cloud personnel (Nextcloud, Drive, Proton…).</li>
         <li><strong>📂 Restaurer :</strong> permet de récupérer tes tickets depuis ton fichier de sauvegarde (<code>.json</code> ou <code>.txt</code>), sans créer de doublons.</li>
       </ul>
     </section>
 
-    <section class="card guide-card">
-      <h2>6. 📚 Documentation et code source</h2>
-      <p>GardeTicket est un logiciel libre que tu peux aussi héberger chez toi (Docker ou serveur web statique) :</p>
-      <ul class="guide-list">
-        <li><strong>📚 Wiki :</strong> <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener">Guide complet et installation</a></li>
-        <li><strong>💻 Dépôt GitHub :</strong> <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener">github.com/anyblabla/gardeticket</a></li>
-        <li><strong>🍵 Miroir Gitea :</strong> <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener">gitea.blablalinux.be/blablalinux/gardeticket</a></li>
-      </ul>
-    </section>
+    <details class="old-versions" style="padding: 0 0.25rem;">
+      <summary>🛠️ Code source et auto-hébergement (pour les curieux)</summary>
+      <p style="margin: 0.45rem 0 0.25rem; line-height: 1.5;">GardeTicket est un logiciel libre que tu peux héberger chez toi : consulte <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le guide d'installation sur le Wiki</a>, <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le dépôt GitHub</a> ou <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le miroir Gitea</a>.</p>
+    </details>
 
     <a href="index.html" class="btn-primary">← Retour à mes tickets</a>
   </main>
 
   <footer>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • v2.8</p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • v2.9</p>
   </footer>
 </body>
 </html>
