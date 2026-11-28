@@ -1,16 +1,17 @@
 # 🧾 GardeTicket
 
-Application web (PWA) pour garder ses tickets de caisse et suivre ses garanties.
+Application web (PWA) pour garder ses garanties et ses tickets de courses.
 Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donnée n'est envoyée à un serveur.
 
 > 📚 **Documentation complète :**
 > - 🇫🇷 **Français :** [wiki.blablalinux.be/fr/gardeticket](https://wiki.blablalinux.be/fr/gardeticket)
 > - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
 
-- 📷 Photo du ticket (recadrage automatique, filtre scanner N&B) ou facture PDF
+- 🗂️ Deux espaces séparés : **🛡️ Garanties** (appareils et factures garantis) et **🛒 Courses** (tickets de supermarché avec calcul du budget mensuel et nettoyage des tickets de plus de 3 mois)
+- 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
-- 📊 Statistiques des achats (montant total, valeur sous garantie, répartition par année et par magasin)
-- 💾 Sauvegarde locale (`.json`), envoi vers le cloud (`.txt`) et restauration (`.json` / `.txt`)
+- 📊 Statistiques des achats (calculées séparément pour les garanties et les courses : montant total, valeur sous garantie, répartition par année et par magasin)
+- 💾 Sauvegarde locale (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons (`.json` / `.txt`)
 - 🎨 8 thèmes de couleurs, mode clair/sombre automatique
 - 📴 Fonctionne hors connexion (service worker)
 
@@ -146,7 +147,7 @@ sudo bash deploy/install.sh --update
 ```
 
 > ⚠️ Le service worker met les fichiers en cache hors ligne. À chaque modification des fichiers de `app/`,
-> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v28`), sinon les téléphones garderont l'ancienne version.
+> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v30`), sinon les téléphones garderont l'ancienne version.
 
 ## Points importants
 
