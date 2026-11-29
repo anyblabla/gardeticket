@@ -60,6 +60,48 @@
 * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
 body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 2rem; }
 
+/* Suppression du flash rectangulaire au toucher sur mobile et focus propre */
+button,
+label,
+a,
+input,
+select,
+summary,
+.ticket-item,
+.img-zoom-wrap {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus,
+label:focus,
+a:focus {
+  outline: none;
+}
+
+button:focus-visible,
+label:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Garder le contour rond/pilule lors de la navigation au clavier */
+.theme-swatch:focus-visible {
+  border-radius: 50%;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.btn-help:focus-visible,
+.filter-btn:focus-visible,
+.btn-close-fs:focus-visible,
+.btn-update:focus-visible {
+  border-radius: 999px;
+}
+
 header {
   background: var(--primary);
   color: white;
@@ -817,4 +859,4 @@ dialog.fullscreen-viewer {
   .backup-actions .btn-label {
     font-size: 0.9rem;
   }
-}
+  }
