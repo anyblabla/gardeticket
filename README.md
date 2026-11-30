@@ -48,6 +48,12 @@ services:
     restart: unless-stopped
     ports:
       - "8080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 YAML
 docker compose up -d
 ```
