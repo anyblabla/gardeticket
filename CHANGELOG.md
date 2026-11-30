@@ -2,6 +2,16 @@
 
 Toutes les évolutions notables de **GardeTicket** sont listées dans ce fichier.
 
+## [2.12] - 2026-11-30
+
+### Ajouté
+- **Catégories de garanties :** attribution d’une catégorie parmi 7 familles prédéfinies (*Électroménager*, *Informatique & High-Tech*, *Bricolage & Jardin*, *Auto & Moto*, *Maison & Mobilier*, *Sport & Loisirs*, *Autre*) lors de la création ou de l’édition d’un ticket de garantie (avec repli rétrocompatible *Non classé* pour les anciens tickets).
+- **Filtre par catégorie :** menu déroulant dédié dans l’espace *Garanties* avec compteurs dynamiques combinable avec la recherche texte et les filtres de statut.
+- **Statistiques par catégorie :** nouvelle section *Répartition par catégorie* dans la modale *Stats* des garanties.
+
+### Corrigé
+- **Interface mobile :** alignement bord à bord des pastilles de filtre sur petits écrans (`375 px`) sans barre de défilement horizontale.
+
 ## [2.11]
 
 - **Statistiques des courses enrichies et onglets dédiés** : ouverture directe sur *Garanties* ou *Courses* dans la fenêtre *Stats*, avec moyenne mensuelle, panier moyen, plus gros ticket et détail des dépenses mois par mois et par magasin.

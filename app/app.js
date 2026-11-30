@@ -9,6 +9,15 @@ const THEME_COLORS = {
   crimson: '#BE123C',
   slate: '#334155'
 };
+const CATEGORIES = {
+  appliances: '🧺 Électroménager',
+  tech: '💻 Informatique & High-Tech',
+  diy: '🛠️ Bricolage & Jardin',
+  auto: '🚗 Auto & Moto',
+  home: '🛋️ Maison & Mobilier',
+  leisure: '🚲 Sport & Loisirs',
+  other: '📦 Autre'
+};
 const DB_NAME = 'GardeTicketDB';
 const STORE_NAME = 'tickets';
 let db;
@@ -19,10 +28,15 @@ let currentMediaType = 'image';
 let currentTicket = null;
 let editingTicketId = null;
 let currentFilter = 'all';
+let currentCategoryFilter = 'all';
 let currentSpace = 'warranty'; // 'warranty' | 'grocery'
 let currentStatsSpace = 'warranty'; // 'warranty' | 'grocery'
 let currentGroceryMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 let pendingImportItems = [];
+
+function getCategoryLabel(catKey) {
+  return CATEGORIES[catKey] || '';
+}
 
 const STORAGE_UNSAVED_KEY = 'gardeticket_unsaved_count';
 const STORAGE_LAST_BACKUP_KEY = 'gardeticket_last_backup';
@@ -378,6 +392,34 @@ function updateStoresDatalist(tickets) {
   datalist.innerHTML = stores.map(s => `<option value="${escapeHTML(s)}">`).join('');
 }
 
+function updateCategoryFilterOptions(warrantyTickets) {
+  const select = document.getElementById('category-filter');
+  if (!select) return;
+
+  const counts = {};
+  let uncategorizedCount = 0;
+
+  warrantyTickets.forEach(t => {
+    if (t.category && CATEGORIES[t.category]) {
+      counts[t.category] = (counts[t.category] || 0) + 1;
+    } else {
+      uncategorizedCount++;
+    }
+  });
+
+  Array.from(select.options).forEach(opt => {
+    const val = opt.value;
+    if (val === 'all') {
+      opt.textContent = `🗂️ Toutes les catégories (${warrantyTickets.length})`;
+    } else if (val === 'uncategorized') {
+      opt.textContent = `— Non classé — (${uncategorizedCount})`;
+    } else if (CATEGORIES[val]) {
+      const c = counts[val] || 0;
+      opt.textContent = c > 0 ? `${CATEGORIES[val]} (${c})` : CATEGORIES[val];
+    }
+  });
+}
+
 async function renderStats(space = currentStatsSpace) {
   currentStatsSpace = space === 'grocery' ? 'grocery' : 'warranty';
   const isGroceryTab = currentStatsSpace === 'grocery';
@@ -518,6 +560,7 @@ async function renderStats(space = currentStatsSpace) {
   let pricedCount = 0;
   let activeCount = 0;
   const byYear = {};
+  const byCategory = {};
   const byStore = {};
 
   warrantyTickets.forEach(t => {
@@ -537,6 +580,11 @@ async function renderStats(space = currentStatsSpace) {
     byYear[year].count++;
     byYear[year].total += price;
 
+    const catName = getCategoryLabel(t.category) || '— Non classé —';
+    if (!byCategory[catName]) byCategory[catName] = { count: 0, total: 0 };
+    byCategory[catName].count++;
+    byCategory[catName].total += price;
+
     const storeName = (t.store || '').trim() || 'Non précisé';
     if (!byStore[storeName]) byStore[storeName] = { count: 0, total: 0 };
     byStore[storeName].count++;
@@ -545,6 +593,9 @@ async function renderStats(space = currentStatsSpace) {
 
   const yearEntries = Object.entries(byYear).sort((a, b) => b[0].localeCompare(a[0]));
   const maxYearVal = Math.max(...yearEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
+
+  const catEntries = Object.entries(byCategory).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
+  const maxCatVal = Math.max(...catEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
 
   const storeEntries = Object.entries(byStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
   const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
@@ -568,6 +619,12 @@ async function renderStats(space = currentStatsSpace) {
       </div>
       ${yearEntries.length ? `<div class="stat-bars">${buildBarsHTML(yearEntries, maxYearVal, totalSpent)}</div>` : ''}
     </div>
+
+    ${catEntries.length ? `
+    <div class="stat-section">
+      <h4>🗂️ Répartition par catégorie</h4>
+      <div class="stat-bars">${buildBarsHTML(catEntries, maxCatVal, totalSpent, { showAvg: true })}</div>
+    </div>` : ''}
 
     ${storeEntries.length ? `
     <div class="stat-section">
@@ -654,6 +711,8 @@ function renderTickets() {
       .filter(t => getTicketSpace(t) === 'warranty')
       .map(t => ({ ...t, warranty: getWarrantyStatus(t.purchaseDate, t.warrantyYears) }));
 
+    updateCategoryFilterOptions(allTickets);
+
     const warnCount = allTickets.filter(t => t.warranty.status === 'warn').length;
     if (warnCount > 0 && currentFilter !== 'warn') {
       alertBanner.innerHTML = `<span>⚠️ ${warnCount} garantie${warnCount > 1 ? 's' : ''} arrive${warnCount > 1 ? 'nt' : ''} bientôt à échéance</span><span class="alert-cta">Voir →</span>`;
@@ -664,28 +723,35 @@ function renderTickets() {
 
     const tickets = allTickets
       .filter(t => {
+        const catLabel = getCategoryLabel(t.category);
         const matchText = t.name.toLowerCase().includes(searchTerm)
           || (t.store || '').toLowerCase().includes(searchTerm)
-          || (t.notes || '').toLowerCase().includes(searchTerm);
+          || (t.notes || '').toLowerCase().includes(searchTerm)
+          || catLabel.toLowerCase().includes(searchTerm);
         const matchStatus = currentFilter === 'all' || t.warranty.status === currentFilter;
-        return matchText && matchStatus;
+        const matchCategory = currentCategoryFilter === 'all'
+          || (currentCategoryFilter === 'uncategorized' && (!t.category || !CATEGORIES[t.category]))
+          || t.category === currentCategoryFilter;
+        return matchText && matchStatus && matchCategory;
       })
       .sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
 
     if (tickets.length === 0) {
-      list.innerHTML = '<p class="empty-msg">Aucun ticket trouvé.</p>';
+      list.innerHTML = '<p class="empty-msg">Aucun ticket trouvé avec ces filtres.</p>';
       return;
     }
 
     tickets.forEach(ticket => {
       const w = ticket.warranty;
       const isPdf = ticket.mediaType === 'pdf' || (ticket.image && ticket.image.startsWith('data:application/pdf'));
+      const catLabel = getCategoryLabel(ticket.category);
       const div = document.createElement('div');
       div.className = `ticket-item ${w.status}`;
       div.innerHTML = `
         <div class="ticket-info">
           <h3>${isPdf ? '📄 ' : ''}${escapeHTML(ticket.name)}</h3>
           <p>${ticket.store ? escapeHTML(ticket.store) + ' • ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${ticket.price ? ' • ' + escapeHTML(ticket.price) + ' €' : ''}</p>
+          ${catLabel ? `<span class="cat-pill">${escapeHTML(catLabel)}</span>` : ''}
         </div>
         <span class="badge ${w.status}">${w.label}</span>
       `;
@@ -709,8 +775,9 @@ function openModal(ticket, warranty) {
       `${ticket.store ? ticket.store + ' — ' : ''}Courses du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${priceVal > 0 ? ' • ' + formatEuro(priceVal) : ''}`;
     btnReminder.classList.add('hidden');
   } else {
+    const catLabel = getCategoryLabel(ticket.category);
     document.getElementById('modal-details').textContent =
-      `${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
+      `${catLabel ? catLabel + ' • ' : ''}${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
     if (parseInt(ticket.warrantyYears) === 99 || warranty.status === 'expired') {
       btnReminder.classList.add('hidden');
     } else {
@@ -825,9 +892,11 @@ function syncFormUIForSpace(space = currentSpace) {
   const stack = document.getElementById('form-fields-stack');
   const nameInput = document.getElementById('name');
   const storeInput = document.getElementById('store');
+  const categoryWrap = document.getElementById('field-category-wrap');
   const warrantyWrap = document.getElementById('field-warranty-wrap');
 
   stack.classList.toggle('grocery-order', isGrocery);
+  categoryWrap.classList.toggle('hidden', isGrocery);
   warrantyWrap.classList.toggle('hidden', isGrocery);
 
   if (isGrocery) {
@@ -873,6 +942,7 @@ function resetFormState() {
   const isGrocery = currentSpace === 'grocery';
   syncFormUIForSpace(currentSpace);
 
+  document.getElementById('category').value = '';
   document.getElementById('form-title').textContent = isGrocery
     ? 'Nouveau ticket de courses'
     : 'Nouveau ticket de garantie';
@@ -905,7 +975,7 @@ function setActiveSpace(space) {
   document.getElementById('warranty-filters').classList.toggle('hidden', isGrocery);
   document.getElementById('search').placeholder = isGrocery
     ? '🔍 Rechercher un magasin ou une note...'
-    : '🔍 Rechercher un objet, magasin ou n° de série...';
+    : '🔍 Rechercher un objet, magasin, catégorie ou n° de série...';
 
   const list = document.getElementById('tickets-list');
   list.classList.remove('space-switch');
@@ -1263,6 +1333,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       type: isGrocery ? 'grocery' : 'warranty',
       name: nameVal,
       store: storeVal,
+      category: isGrocery ? '' : document.getElementById('category').value,
       purchaseDate: purchaseDateVal,
       warrantyYears: isGrocery ? '0' : document.getElementById('warranty-years').value,
       price: document.getElementById('price').value,
@@ -1350,6 +1421,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('file-req').textContent = '(laisser vide pour conserver)';
     document.getElementById('name').value = currentTicket.name;
     document.getElementById('store').value = currentTicket.store || '';
+    document.getElementById('category').value = (currentTicket.category && CATEGORIES[currentTicket.category]) ? currentTicket.category : '';
     document.getElementById('purchase-date').value = currentTicket.purchaseDate;
     document.getElementById('warranty-years').value = currentTicket.warrantyYears || '2';
     document.getElementById('price').value = currentTicket.price || '';
@@ -1385,11 +1457,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
   });
 
+  document.getElementById('category-filter').onchange = (e) => {
+    currentCategoryFilter = e.target.value;
+    renderTickets();
+  };
+
   document.getElementById('expiry-alert-banner').onclick = () => {
     document.querySelectorAll('.filter-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.filter === 'warn');
     });
     currentFilter = 'warn';
+    currentCategoryFilter = 'all';
+    document.getElementById('category-filter').value = 'all';
     renderTickets();
   };
 
