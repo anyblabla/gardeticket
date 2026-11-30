@@ -859,4 +859,59 @@ dialog.fullscreen-viewer {
   .backup-actions .btn-label {
     font-size: 0.9rem;
   }
-  }
+}
+
+/* Suivi et rappel de sauvegarde */
+.backup-actions button {
+  position: relative;
+}
+
+.backup-badge {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.backup-alert {
+  width: 100%;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--primary);
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.backup-alert span.alert-cta {
+  color: var(--primary);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+@keyframes backupHighlight {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); box-shadow: 0 0 0 3px var(--accent); }
+}
+
+.backup-actions.highlight-pulse button {
+  animation: backupHighlight 0.45s ease 2;
+}

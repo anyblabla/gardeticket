@@ -1,4 +1,4 @@
-const APP_VERSION = '2.9';
+const APP_VERSION = '2.10';
 const THEME_COLORS = {
   teal: '#1C7176',
   ocean: '#1D4ED8',
@@ -22,6 +22,80 @@ let currentFilter = 'all';
 let currentSpace = 'warranty'; // 'warranty' | 'grocery'
 let currentGroceryMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 let pendingImportItems = [];
+
+const STORAGE_UNSAVED_KEY = 'gardeticket_unsaved_count';
+const STORAGE_LAST_BACKUP_KEY = 'gardeticket_last_backup';
+
+function getUnsavedCount() {
+  return parseInt(localStorage.getItem(STORAGE_UNSAVED_KEY) || '0', 10) || 0;
+}
+
+function incrementUnsavedCount(step = 1) {
+  const next = Math.max(0, getUnsavedCount() + step);
+  localStorage.setItem(STORAGE_UNSAVED_KEY, String(next));
+  updateBackupStatusUI();
+}
+
+function markBackupDone() {
+  localStorage.setItem(STORAGE_UNSAVED_KEY, '0');
+  localStorage.setItem(STORAGE_LAST_BACKUP_KEY, new Date().toISOString().slice(0, 10));
+  updateBackupStatusUI();
+}
+
+function updateBackupStatusUI(totalTicketsCount = null) {
+  const unsaved = getUnsavedCount();
+  const lastBackup = localStorage.getItem(STORAGE_LAST_BACKUP_KEY);
+
+  // Pastilles sur les boutons Sauvegarder et Vers le cloud
+  ['badge-unsaved-local', 'badge-unsaved-cloud'].forEach(id => {
+    const badge = document.getElementById(id);
+    if (!badge) return;
+    if (unsaved > 0) {
+      badge.textContent = unsaved > 99 ? '99+' : String(unsaved);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  });
+
+  // Texte du pied de page
+  const footerEl = document.getElementById('footer-backup-status');
+  if (footerEl) {
+    if (lastBackup) {
+      const [y, m, d] = lastBackup.split('-');
+      const dateFr = `${d}/${m}/${y}`;
+      const pendingTxt = unsaved > 0
+        ? ` • <strong>${unsaved} modification${unsaved > 1 ? 's' : ''}</strong> en attente`
+        : ' • Tout est à jour';
+      footerEl.innerHTML = `💾 Dernière sauvegarde : <strong>${dateFr}</strong>${pendingTxt}.`;
+    } else {
+      footerEl.innerHTML = `💡 <strong>Aucune sauvegarde effectuée</strong> : pense à sauvegarder régulièrement tes tickets.`;
+    }
+  }
+
+  // Bandeau d'alerte doux (>= 5 modifications ou >= 30 jours sans sauvegarde)
+  const banner = document.getElementById('backup-alert-banner');
+  if (!banner) return;
+
+  let daysSince = 0;
+  if (lastBackup) {
+    daysSince = Math.floor((Date.now() - new Date(lastBackup).getTime()) / (1000 * 60 * 60 * 24));
+  }
+
+  const hasTickets = totalTicketsCount === null ? unsaved > 0 : totalTicketsCount > 0;
+  const isOutdated = hasTickets && (!lastBackup || daysSince >= 30);
+
+  if (unsaved >= 5) {
+    banner.innerHTML = `<span>💾 ${unsaved} tickets modifiés depuis ta dernière sauvegarde</span><span class="alert-cta">Sauvegarder ↑</span>`;
+    banner.classList.remove('hidden');
+  } else if (isOutdated && unsaved > 0) {
+    const delayTxt = lastBackup ? `il y a ${daysSince} j` : 'jamais effectuée';
+    banner.innerHTML = `<span>💾 Dernière sauvegarde ${delayTxt} (${unsaved} modif${unsaved > 1 ? 's' : ''})</span><span class="alert-cta">Sauvegarder ↑</span>`;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
 
 function initDB() {
   return new Promise((resolve, reject) => {
@@ -434,6 +508,10 @@ function renderTickets() {
 
   store.getAll().onsuccess = (e) => {
     const rawAll = e.target.result || [];
+    if (localStorage.getItem(STORAGE_UNSAVED_KEY) === null && rawAll.length > 0 && !localStorage.getItem(STORAGE_LAST_BACKUP_KEY)) {
+      localStorage.setItem(STORAGE_UNSAVED_KEY, String(rawAll.length));
+    }
+    updateBackupStatusUI(rawAll.length);
     updateStoresDatalist(rawAll);
 
     const list = document.getElementById('tickets-list');
@@ -866,6 +944,7 @@ function executeImport(items, replaceAll) {
       count++;
     });
     tx.oncomplete = () => {
+      markBackupDone();
       alert(`${count} ticket(s) restauré(s) !`);
       renderTickets();
     };
@@ -893,6 +972,7 @@ function executeImport(items, replaceAll) {
       });
 
       tx.oncomplete = () => {
+        if (added > 0) incrementUnsavedCount(added);
         alert(`${added} nouveau(x) ticket(s) ajouté(s)${skipped > 0 ? ` (${skipped} doublon(s) ignoré(s))` : ''} !`);
         renderTickets();
       };
@@ -958,6 +1038,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const store = tx.objectStore(STORE_NAME);
       oldGrocery.forEach(t => store.delete(t.id));
       tx.oncomplete = () => {
+        incrementUnsavedCount(oldGrocery.length);
         renderTickets();
         alert(`${oldGrocery.length} ancien(s) ticket(s) de courses supprimé(s).`);
       };
@@ -1120,6 +1201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       form.classList.add('hidden');
       resetFormState();
+      incrementUnsavedCount(1);
       renderTickets();
     };
   };
@@ -1233,6 +1315,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderTickets();
   };
 
+  document.getElementById('backup-alert-banner').onclick = () => {
+    const actionsBar = document.querySelector('.backup-actions');
+    actionsBar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    actionsBar.classList.remove('highlight-pulse');
+    void actionsBar.offsetWidth;
+    actionsBar.classList.add('highlight-pulse');
+  };
+
   document.getElementById('btn-close-modal').onclick = () => document.getElementById('modal-ticket').close();
 
   document.getElementById('btn-delete').onclick = () => {
@@ -1241,6 +1331,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       tx.objectStore(STORE_NAME).delete(currentTicket.id);
       tx.oncomplete = () => {
         document.getElementById('modal-ticket').close();
+        incrementUnsavedCount(1);
         renderTickets();
       };
     }
@@ -1256,6 +1347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       a.href = url;
       a.download = `gardeticket-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+      markBackupDone();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       alert('Erreur lors de la création de la sauvegarde.');
@@ -1277,6 +1369,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             text: 'Sauvegarde de mes tickets et garanties GardeTicket',
             files: [shareFile]
           });
+          markBackupDone();
         } catch (err) {
           if (err && err.name !== 'AbortError') {
             alert('Impossible d’ouvrir le menu de partage.');

@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables de **GardeTicket** sont listées dans ce fichier.
 
+## [2.10]
+
+- **Suivi et rappel de sauvegarde intelligent** : pastille chiffrée sur les boutons *Sauvegarder* et *Vers le cloud* indiquant le nombre de tickets ajoutés, modifiés ou supprimés depuis le dernier export, avec la date affichée dans le pied de page et un bandeau de rappel doux après 5 modifications ou 30 jours sans sauvegarde.
+
 ## [2.9]
 
 - **Nouvel espace « Courses » séparé** : bascule entre *Garanties* et *Courses* en haut de l'écran ; les tickets de supermarché sont isolés des appareils garantis, avec calcul automatique du budget courses par mois et nettoyage des tickets de plus de 3 mois.
