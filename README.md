@@ -7,11 +7,11 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 > - 🇫🇷 **Français :** [wiki.blablalinux.be/fr/gardeticket](https://wiki.blablalinux.be/fr/gardeticket)
 > - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
 
-- 🗂️ Deux espaces séparés : **🛡️ Garanties** (appareils et factures garantis) et **🛒 Courses** (tickets de supermarché avec calcul du budget mensuel et nettoyage des tickets de plus de 3 mois)
+- 🗂️ Deux espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés) et **🛒 Courses** (tickets de supermarché avec calcul du budget mensuel et nettoyage des tickets de plus de 3 mois)
 - 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
-- 📊 Statistiques des achats (calculées séparément pour les garanties et les courses : montant total, valeur sous garantie, répartition par année et par magasin)
-- 💾 Sauvegarde locale (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons (`.json` / `.txt`)
+- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin)
+- 💾 Suivi intelligent des sauvegardes (compteur de modifications et rappel doux), export local (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons
 - 🎨 8 thèmes de couleurs, mode clair/sombre automatique
 - 📴 Fonctionne hors connexion (service worker)
 
