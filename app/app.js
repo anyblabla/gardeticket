@@ -1,4 +1,4 @@
-const APP_VERSION = '2.10';
+const APP_VERSION = '2.11';
 const THEME_COLORS = {
   teal: '#1C7176',
   ocean: '#1D4ED8',
@@ -20,6 +20,7 @@ let currentTicket = null;
 let editingTicketId = null;
 let currentFilter = 'all';
 let currentSpace = 'warranty'; // 'warranty' | 'grocery'
+let currentStatsSpace = 'warranty'; // 'warranty' | 'grocery'
 let currentGroceryMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 let pendingImportItems = [];
 
@@ -377,17 +378,140 @@ function updateStoresDatalist(tickets) {
   datalist.innerHTML = stores.map(s => `<option value="${escapeHTML(s)}">`).join('');
 }
 
-async function renderStats() {
+async function renderStats(space = currentStatsSpace) {
+  currentStatsSpace = space === 'grocery' ? 'grocery' : 'warranty';
+  const isGroceryTab = currentStatsSpace === 'grocery';
+
+  const tabW = document.getElementById('stats-tab-warranty');
+  const tabG = document.getElementById('stats-tab-grocery');
+  if (tabW && tabG) {
+    tabW.classList.toggle('active', !isGroceryTab);
+    tabW.setAttribute('aria-selected', !isGroceryTab ? 'true' : 'false');
+    tabG.classList.toggle('active', isGroceryTab);
+    tabG.setAttribute('aria-selected', isGroceryTab ? 'true' : 'false');
+  }
+
   const container = document.getElementById('stats-content');
   const allTickets = await getAllTicketsAsync();
 
-  if (allTickets.length === 0) {
-    container.innerHTML = '<p class="empty-msg">Aucun ticket enregistré pour le moment.</p>';
+  const buildBarsHTML = (entries, maxVal, refTotal, options = {}) => {
+    const { showAvg = false, isGroceryBar = false } = options;
+    return entries.map(([label, d]) => {
+      const metric = refTotal > 0 ? d.total : d.count;
+      const pct = Math.max(4, Math.round((metric / maxVal) * 100));
+      let rightText = `${d.count} ticket${d.count > 1 ? 's' : ''}`;
+      if (d.total > 0) {
+        const avgPart = showAvg && d.count > 1 ? ` • moy. ${formatEuro(d.total / d.count)}` : '';
+        rightText = `${formatEuro(d.total)} (${d.count}${avgPart})`;
+      }
+      return `
+        <div class="stat-bar-row">
+          <div class="stat-bar-head">
+            <span class="stat-bar-label">${escapeHTML(label)}</span>
+            <span class="stat-bar-val">${rightText}</span>
+          </div>
+          <div class="stat-bar-track">
+            <div class="stat-bar-fill${isGroceryBar ? ' grocery' : ''}" style="width: ${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  if (isGroceryTab) {
+    const groceryTickets = allTickets.filter(t => getTicketSpace(t) === 'grocery');
+    if (groceryTickets.length === 0) {
+      container.innerHTML = '<p class="empty-msg">Aucun ticket de courses enregistré pour le moment.</p>';
+      return;
+    }
+
+    let groceryTotal = 0;
+    let pricedCount = 0;
+    let maxTicket = 0;
+    let maxTicketStore = '';
+    const byMonth = {};
+    const byStore = {};
+
+    groceryTickets.forEach(t => {
+      const price = parsePrice(t.price);
+      if (price > 0) {
+        pricedCount++;
+        groceryTotal += price;
+        if (price > maxTicket) {
+          maxTicket = price;
+          maxTicketStore = (t.store || '').trim();
+        }
+      }
+
+      const ym = (t.purchaseDate || '').slice(0, 7);
+      const monthKey = /^\d{4}-\d{2}$/.test(ym) ? ym : '0000-00';
+      if (!byMonth[monthKey]) byMonth[monthKey] = { count: 0, total: 0 };
+      byMonth[monthKey].count++;
+      byMonth[monthKey].total += price;
+
+      const storeName = (t.store || '').trim() || 'Non précisé';
+      if (!byStore[storeName]) byStore[storeName] = { count: 0, total: 0 };
+      byStore[storeName].count++;
+      byStore[storeName].total += price;
+    });
+
+    const validMonthKeys = Object.keys(byMonth).filter(k => k !== '0000-00');
+    const monthCount = Math.max(validMonthKeys.length, 1);
+    const avgPerMonth = groceryTotal / monthCount;
+    const avgPerBasket = pricedCount > 0 ? groceryTotal / pricedCount : 0;
+
+    const monthEntries = Object.entries(byMonth)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([ym, d]) => [ym === '0000-00' ? 'Date inconnue' : formatMonthLabel(ym), d]);
+    const maxMonthVal = Math.max(...monthEntries.map(([, d]) => (groceryTotal > 0 ? d.total : d.count)), 1);
+
+    const storeEntries = Object.entries(byStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
+    const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (groceryTotal > 0 ? d.total : d.count)), 1);
+
+    container.innerHTML = `
+      <div class="stat-section">
+        <h4>🛒 Vue d'ensemble des courses</h4>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-num">${formatEuro(groceryTotal)}</span>
+            <span class="stat-lbl">Total sur ${groceryTickets.length} ticket${groceryTickets.length > 1 ? 's' : ''}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">${formatEuro(avgPerMonth)}</span>
+            <span class="stat-lbl">Moyenne / mois (${monthCount} mois)</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">${formatEuro(avgPerBasket)}</span>
+            <span class="stat-lbl">Panier moyen (${pricedCount} chiffré${pricedCount > 1 ? 's' : ''})</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">${maxTicket > 0 ? formatEuro(maxTicket) : '—'}</span>
+            <span class="stat-lbl">Plus gros ticket${maxTicketStore ? ' (' + escapeHTML(maxTicketStore) + ')' : ''}</span>
+          </div>
+        </div>
+      </div>
+
+      ${monthEntries.length ? `
+      <div class="stat-section">
+        <h4>📅 Dépenses mois par mois</h4>
+        <div class="stat-bars">${buildBarsHTML(monthEntries, maxMonthVal, groceryTotal, { showAvg: true, isGroceryBar: true })}</div>
+      </div>` : ''}
+
+      ${storeEntries.length ? `
+      <div class="stat-section">
+        <h4>🏪 Répartition par magasin</h4>
+        <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal, groceryTotal, { showAvg: true, isGroceryBar: true })}</div>
+      </div>` : ''}
+    `;
     return;
   }
 
+  // Onglet Garanties
   const warrantyTickets = allTickets.filter(t => getTicketSpace(t) === 'warranty');
-  const groceryTickets = allTickets.filter(t => getTicketSpace(t) === 'grocery');
+  if (warrantyTickets.length === 0) {
+    container.innerHTML = '<p class="empty-msg">Aucun ticket de garantie enregistré pour le moment.</p>';
+    return;
+  }
 
   let totalSpent = 0;
   let activeSpent = 0;
@@ -419,44 +543,11 @@ async function renderStats() {
     byStore[storeName].total += price;
   });
 
-  let groceryTotal = 0;
-  const groceryByStore = {};
-  groceryTickets.forEach(t => {
-    const price = parsePrice(t.price);
-    groceryTotal += price;
-    const storeName = (t.store || '').trim() || 'Non précisé';
-    if (!groceryByStore[storeName]) groceryByStore[storeName] = { count: 0, total: 0 };
-    groceryByStore[storeName].count++;
-    groceryByStore[storeName].total += price;
-  });
-
   const yearEntries = Object.entries(byYear).sort((a, b) => b[0].localeCompare(a[0]));
   const maxYearVal = Math.max(...yearEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
 
   const storeEntries = Object.entries(byStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
   const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (totalSpent > 0 ? d.total : d.count)), 1);
-
-  const groceryStoreEntries = Object.entries(groceryByStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
-  const maxGroceryStoreVal = Math.max(...groceryStoreEntries.map(([, d]) => (groceryTotal > 0 ? d.total : d.count)), 1);
-
-  const buildBarsHTML = (entries, maxVal, refTotal) => entries.map(([label, d]) => {
-    const metric = refTotal > 0 ? d.total : d.count;
-    const pct = Math.max(4, Math.round((metric / maxVal) * 100));
-    const rightText = d.total > 0
-      ? `${formatEuro(d.total)} (${d.count})`
-      : `${d.count} ticket${d.count > 1 ? 's' : ''}`;
-    return `
-      <div class="stat-bar-row">
-        <div class="stat-bar-head">
-          <span class="stat-bar-label">${escapeHTML(label)}</span>
-          <span class="stat-bar-val">${rightText}</span>
-        </div>
-        <div class="stat-bar-track">
-          <div class="stat-bar-fill" style="width: ${pct}%"></div>
-        </div>
-      </div>
-    `;
-  }).join('');
 
   container.innerHTML = `
     <div class="stat-section">
@@ -481,23 +572,8 @@ async function renderStats() {
     ${storeEntries.length ? `
     <div class="stat-section">
       <h4>🏪 Magasins (garanties)</h4>
-      <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal, totalSpent)}</div>
+      <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal, totalSpent, { showAvg: true })}</div>
     </div>` : ''}
-
-    <div class="stat-section">
-      <h4>🛒 Tickets de courses</h4>
-      <div class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-num">${groceryTickets.length}</span>
-          <span class="stat-lbl">Ticket${groceryTickets.length > 1 ? 's' : ''} conservé${groceryTickets.length > 1 ? 's' : ''}</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">${formatEuro(groceryTotal)}</span>
-          <span class="stat-lbl">Total des courses suivies</span>
-        </div>
-      </div>
-      ${groceryStoreEntries.length ? `<div class="stat-bars">${buildBarsHTML(groceryStoreEntries, maxGroceryStoreVal, groceryTotal)}</div>` : ''}
-    </div>
   `;
 }
 
@@ -1090,9 +1166,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Modale des statistiques des achats
   const statsModal = document.getElementById('modal-stats');
   document.getElementById('btn-stats').onclick = async () => {
-    await renderStats();
+    await renderStats(currentSpace);
     statsModal.showModal();
   };
+  document.getElementById('stats-tab-warranty').onclick = () => renderStats('warranty');
+  document.getElementById('stats-tab-grocery').onclick = () => renderStats('grocery');
   document.getElementById('btn-close-stats').onclick = () => statsModal.close();
 
   // Modale des nouveautés (version actuelle)

@@ -531,11 +531,34 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
 .import-choices { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
 
 /* Statistiques des achats */
+.stats-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  background: var(--input-bg);
+  padding: 0.3rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 0.9rem;
+}
+.stats-tab {
+  padding: 0.5rem 0.4rem;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.stats-tab.active {
+  background: var(--primary);
+  color: #ffffff;
+}
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 .stat-card {
   background: var(--input-bg);
@@ -549,15 +572,16 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
 }
 .stat-num {
   display: block;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--text);
   margin-bottom: 0.15rem;
 }
 .stat-lbl {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
+  line-height: 1.3;
 }
 .stat-section {
   margin-bottom: 0.95rem;
@@ -571,7 +595,7 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  max-height: 160px;
+  max-height: 190px;
   overflow-y: auto;
   padding-right: 0.2rem;
 }
@@ -579,7 +603,7 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   margin-bottom: 0.2rem;
 }
 .stat-bar-label {
@@ -592,6 +616,7 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
   color: var(--muted);
   white-space: nowrap;
   font-weight: 600;
+  font-size: 0.79rem;
 }
 .stat-bar-track {
   height: 7px;
@@ -603,6 +628,9 @@ dialog::backdrop { background: rgba(0,0,0,0.75); }
   height: 100%;
   background: var(--primary);
   border-radius: 999px;
+}
+.stat-bar-fill.grocery {
+  background: var(--accent);
 }
 
 /* Visionneuse plein écran (dialog au premier plan) */

@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables de **GardeTicket** sont listées dans ce fichier.
 
+## [2.11]
+
+- **Statistiques des courses enrichies et onglets dédiés** : ouverture directe sur *Garanties* ou *Courses* dans la fenêtre *Stats*, avec moyenne mensuelle, panier moyen, plus gros ticket et détail des dépenses mois par mois et par magasin.
+
 ## [2.10]
 
 - **Suivi et rappel de sauvegarde intelligent** : pastille chiffrée sur les boutons *Sauvegarder* et *Vers le cloud* indiquant le nombre de tickets ajoutés, modifiés ou supprimés depuis le dernier export, avec la date affichée dans le pied de page et un bandeau de rappel doux après 5 modifications ou 30 jours sans sauvegarde.
