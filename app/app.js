@@ -1,4 +1,5 @@
-const APP_VERSION = '2.11';
+const APP_VERSION = '2.13';
+const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
   ocean: '#1D4ED8',
@@ -21,11 +22,11 @@ const CATEGORIES = {
 const DB_NAME = 'GardeTicketDB';
 const STORE_NAME = 'tickets';
 let db;
-let rawSelectedImage = '';
-let currentRotation = 0;
-let currentMediaData = '';
-let currentMediaType = 'image';
+let formPages = [];
+let activePageIndex = 0;
 let currentTicket = null;
+let currentModalPageIndex = 0;
+let currentFsPageIndex = 0;
 let editingTicketId = null;
 let currentFilter = 'all';
 let currentCategoryFilter = 'all';
@@ -36,6 +37,25 @@ let pendingImportItems = [];
 
 function getCategoryLabel(catKey) {
   return CATEGORIES[catKey] || '';
+}
+
+function getTicketPages(ticket) {
+  if (!ticket) return [];
+  if (Array.isArray(ticket.pages) && ticket.pages.length > 0) {
+    return ticket.pages
+      .filter(p => p && p.data)
+      .map(p => ({
+        data: p.data,
+        mediaType: p.mediaType || (p.data.startsWith('data:application/pdf') ? 'pdf' : 'image')
+      }));
+  }
+  if (ticket.image) {
+    return [{
+      data: ticket.image,
+      mediaType: ticket.mediaType || (ticket.image.startsWith('data:application/pdf') ? 'pdf' : 'image')
+    }];
+  }
+  return [];
 }
 
 const STORAGE_UNSAVED_KEY = 'gardeticket_unsaved_count';
@@ -684,12 +704,14 @@ function renderTickets() {
       }
 
       tickets.forEach(ticket => {
-        const isPdf = ticket.mediaType === 'pdf' || (ticket.image && ticket.image.startsWith('data:application/pdf'));
+        const pages = getTicketPages(ticket);
+        const isPdf = pages.some(p => p.mediaType === 'pdf');
         const priceVal = parsePrice(ticket.price);
         const titleText = (ticket.store || '').trim() || ticket.name;
         const subTitle = (ticket.store && ticket.name && ticket.name !== `Courses — ${ticket.store}`)
           ? `${escapeHTML(ticket.name)} • `
           : '';
+        const pagesPill = pages.length > 1 ? `<div class="ticket-pills"><span class="pages-pill">📑 ${pages.length} pages</span></div>` : '';
 
         const div = document.createElement('div');
         div.className = 'ticket-item grocery';
@@ -697,6 +719,7 @@ function renderTickets() {
           <div class="ticket-info">
             <h3>${isPdf ? '📄 ' : '🛒 '}${escapeHTML(titleText)}</h3>
             <p>${subTitle}${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${ticket.notes ? ' • ' + escapeHTML(ticket.notes) : ''}</p>
+            ${pagesPill}
           </div>
           <span class="badge grocery">${priceVal > 0 ? formatEuro(priceVal) : 'Sans montant'}</span>
         `;
@@ -743,15 +766,20 @@ function renderTickets() {
 
     tickets.forEach(ticket => {
       const w = ticket.warranty;
-      const isPdf = ticket.mediaType === 'pdf' || (ticket.image && ticket.image.startsWith('data:application/pdf'));
+      const pages = getTicketPages(ticket);
+      const isPdf = pages.some(p => p.mediaType === 'pdf');
       const catLabel = getCategoryLabel(ticket.category);
+      const pills = [];
+      if (catLabel) pills.push(`<span class="cat-pill">${escapeHTML(catLabel)}</span>`);
+      if (pages.length > 1) pills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
+
       const div = document.createElement('div');
       div.className = `ticket-item ${w.status}`;
       div.innerHTML = `
         <div class="ticket-info">
           <h3>${isPdf ? '📄 ' : ''}${escapeHTML(ticket.name)}</h3>
           <p>${ticket.store ? escapeHTML(ticket.store) + ' • ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${ticket.price ? ' • ' + escapeHTML(ticket.price) + ' €' : ''}</p>
-          ${catLabel ? `<span class="cat-pill">${escapeHTML(catLabel)}</span>` : ''}
+          ${pills.length ? `<div class="ticket-pills">${pills.join('')}</div>` : ''}
         </div>
         <span class="badge ${w.status}">${w.label}</span>
       `;
@@ -761,10 +789,60 @@ function renderTickets() {
   };
 }
 
+function renderModalPage(index = 0) {
+  if (!currentTicket) return;
+  const pages = getTicketPages(currentTicket);
+  if (pages.length === 0) return;
+
+  currentModalPageIndex = Math.max(0, Math.min(index, pages.length - 1));
+  const activePage = pages[currentModalPageIndex];
+  const isMulti = pages.length > 1;
+
+  const pageNav = document.getElementById('modal-page-nav');
+  const pageThumbs = document.getElementById('modal-page-thumbs');
+  pageNav.classList.toggle('hidden', !isMulti);
+  pageThumbs.classList.toggle('hidden', !isMulti);
+
+  if (isMulti) {
+    document.getElementById('modal-page-indicator').textContent = `Page ${currentModalPageIndex + 1} / ${pages.length}`;
+    document.getElementById('btn-modal-prev-page').disabled = currentModalPageIndex === 0;
+    document.getElementById('btn-modal-next-page').disabled = currentModalPageIndex === pages.length - 1;
+
+    pageThumbs.innerHTML = pages.map((p, idx) => {
+      const activeCls = idx === currentModalPageIndex ? ' active' : '';
+      const inner = p.mediaType === 'pdf'
+        ? `<span>📄 P.${idx + 1}</span>`
+        : `<img src="${p.data}" alt="Page ${idx + 1}">`;
+      return `<button type="button" class="modal-page-thumb${activeCls}" data-page-idx="${idx}" aria-label="Afficher la page ${idx + 1}">${inner}</button>`;
+    }).join('');
+
+    pageThumbs.querySelectorAll('.modal-page-thumb').forEach(btn => {
+      btn.onclick = () => renderModalPage(parseInt(btn.dataset.pageIdx, 10));
+    });
+  }
+
+  const imgWrap = document.getElementById('modal-img-wrap');
+  const pdfBox = document.getElementById('modal-pdf-box');
+
+  if (activePage.mediaType === 'pdf') {
+    imgWrap.classList.add('hidden');
+    pdfBox.classList.remove('hidden');
+    document.getElementById('modal-pdf').src = activePage.data;
+    const link = document.getElementById('btn-open-pdf');
+    link.href = activePage.data;
+    const suffix = isMulti ? `_p${currentModalPageIndex + 1}` : '';
+    link.download = `${currentTicket.name.replace(/[^a-z0-9]/gi, '_')}${suffix}.pdf`;
+  } else {
+    pdfBox.classList.add('hidden');
+    imgWrap.classList.remove('hidden');
+    document.getElementById('modal-img').src = activePage.data;
+  }
+}
+
 function openModal(ticket, warranty) {
   currentTicket = ticket;
   const isGrocery = getTicketSpace(ticket) === 'grocery';
-  const isPdf = ticket.mediaType === 'pdf' || (ticket.image && ticket.image.startsWith('data:application/pdf'));
+  const pages = getTicketPages(ticket);
 
   document.getElementById('modal-title').textContent = ticket.name;
 
@@ -793,22 +871,10 @@ function openModal(ticket, warranty) {
     notesEl.classList.add('hidden');
   }
 
-  const imgWrap = document.getElementById('modal-img-wrap');
-  const pdfBox = document.getElementById('modal-pdf-box');
+  const btnShare = document.getElementById('btn-share');
+  btnShare.textContent = pages.length > 1 ? `📤 Partager (${pages.length})` : '📤 Partager';
 
-  if (isPdf) {
-    imgWrap.classList.add('hidden');
-    pdfBox.classList.remove('hidden');
-    document.getElementById('modal-pdf').src = ticket.image;
-    const link = document.getElementById('btn-open-pdf');
-    link.href = ticket.image;
-    link.download = `${ticket.name.replace(/[^a-z0-9]/gi, '_')}.pdf`;
-  } else {
-    pdfBox.classList.add('hidden');
-    imgWrap.classList.remove('hidden');
-    document.getElementById('modal-img').src = ticket.image;
-  }
-
+  renderModalPage(0);
   document.getElementById('modal-ticket').showModal();
 }
 
@@ -881,10 +947,116 @@ function downloadWarrantyReminder(ticket) {
   a.click();
 }
 
-function resetManualSliders() {
-  ['crop-top', 'crop-bottom', 'crop-left', 'crop-right'].forEach(id => {
-    document.getElementById(id).value = 0;
+function setManualSlidersValues(page) {
+  document.getElementById('crop-top').value = page ? page.cropTop : 0;
+  document.getElementById('crop-bottom').value = page ? page.cropBottom : 0;
+  document.getElementById('crop-left').value = page ? page.cropLeft : 0;
+  document.getElementById('crop-right').value = page ? page.cropRight : 0;
+}
+
+function renderFormPagesUI() {
+  const strip = document.getElementById('pages-strip');
+  const thumbs = document.getElementById('pages-thumbs');
+  const countLabel = document.getElementById('pages-count-label');
+  const btnCamText = document.getElementById('btn-camera-text');
+  const btnFileText = document.getElementById('btn-file-text');
+  const camLabel = btnCamText.closest('.btn-upload');
+  const fileLabel = btnFileText.closest('.btn-upload');
+
+  const count = formPages.length;
+  const reachedMax = count >= MAX_PAGES_PER_TICKET;
+
+  if (count === 0) {
+    strip.classList.add('hidden');
+    btnCamText.textContent = '📷 Prendre une photo';
+    btnFileText.textContent = '📁 Galerie / PDF';
+    camLabel.classList.remove('disabled');
+    fileLabel.classList.remove('disabled');
+    document.getElementById('photo-preview').classList.add('hidden');
+    document.getElementById('pdf-preview').classList.add('hidden');
+    document.getElementById('crop-option').classList.add('hidden');
+    document.getElementById('manual-crop-box').classList.add('hidden');
+    return;
+  }
+
+  btnCamText.textContent = reachedMax ? '📷 Max 6 pages' : '➕ Photo page';
+  btnFileText.textContent = reachedMax ? '📁 Max 6 pages' : '➕ Galerie / PDF';
+  camLabel.classList.toggle('disabled', reachedMax);
+  fileLabel.classList.toggle('disabled', reachedMax);
+
+  strip.classList.remove('hidden');
+  countLabel.textContent = `📑 ${count} / ${MAX_PAGES_PER_TICKET} page${count > 1 ? 's' : ''}`;
+
+  thumbs.innerHTML = formPages.map((p, idx) => {
+    const activeCls = idx === activePageIndex ? ' active' : '';
+    const mediaHtml = p.mediaType === 'pdf'
+      ? `<span class="page-thumb-pdf">📄<br>PDF</span>`
+      : `<img src="${p.data}" alt="Page ${idx + 1}">`;
+    return `
+      <div class="page-thumb${activeCls}" data-idx="${idx}" role="button" tabindex="0" aria-label="Sélectionner la page ${idx + 1}">
+        ${mediaHtml}
+        <span class="page-thumb-num">P.${idx + 1}</span>
+        <button type="button" class="page-thumb-del" data-del-idx="${idx}" aria-label="Supprimer la page ${idx + 1}">✕</button>
+      </div>
+    `;
+  }).join('');
+
+  thumbs.querySelectorAll('.page-thumb').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev.target.closest('.page-thumb-del')) return;
+      selectFormPage(parseInt(el.dataset.idx, 10));
+    };
   });
+
+  thumbs.querySelectorAll('.page-thumb-del').forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      removeFormPage(parseInt(btn.dataset.delIdx, 10));
+    };
+  });
+}
+
+function selectFormPage(index) {
+  if (formPages.length === 0) {
+    renderFormPagesUI();
+    return;
+  }
+  activePageIndex = Math.max(0, Math.min(index, formPages.length - 1));
+  const page = formPages[activePageIndex];
+  renderFormPagesUI();
+
+  const photoPreview = document.getElementById('photo-preview');
+  const pdfPreview = document.getElementById('pdf-preview');
+  const cropOption = document.getElementById('crop-option');
+  const manualBox = document.getElementById('manual-crop-box');
+
+  if (page.mediaType === 'pdf') {
+    photoPreview.classList.add('hidden');
+    cropOption.classList.add('hidden');
+    manualBox.classList.add('hidden');
+    pdfPreview.textContent = `📄 Facture PDF (Page ${activePageIndex + 1}) prête à être enregistrée`;
+    pdfPreview.classList.remove('hidden');
+  } else {
+    pdfPreview.classList.add('hidden');
+    cropOption.classList.remove('hidden');
+    document.getElementById('auto-crop').checked = page.autoCrop;
+    document.getElementById('bw-filter').checked = page.bwFilter;
+    setManualSlidersValues(page);
+    manualBox.classList.toggle('hidden', !page.manualMode);
+    photoPreview.src = page.data;
+    photoPreview.classList.remove('hidden');
+  }
+}
+
+function removeFormPage(index) {
+  formPages.splice(index, 1);
+  if (formPages.length === 0) {
+    activePageIndex = 0;
+    renderFormPagesUI();
+  } else {
+    activePageIndex = Math.min(activePageIndex, formPages.length - 1);
+    selectFormPage(activePageIndex);
+  }
 }
 
 function syncFormUIForSpace(space = currentSpace) {
@@ -934,10 +1106,8 @@ function resetFormState() {
   const form = document.getElementById('ticket-form');
   form.reset();
   editingTicketId = null;
-  rawSelectedImage = '';
-  currentRotation = 0;
-  currentMediaData = '';
-  currentMediaType = 'image';
+  formPages = [];
+  activePageIndex = 0;
 
   const isGrocery = currentSpace === 'grocery';
   syncFormUIForSpace(currentSpace);
@@ -948,14 +1118,10 @@ function resetFormState() {
     : 'Nouveau ticket de garantie';
   document.getElementById('file-req').textContent = '*';
   document.getElementById('purchase-date').valueAsDate = new Date();
-  document.getElementById('photo-preview').classList.add('hidden');
-  document.getElementById('pdf-preview').classList.add('hidden');
-  document.getElementById('crop-option').classList.add('hidden');
-  document.getElementById('manual-crop-box').classList.add('hidden');
-  // Recadrage auto et Scanner N&B actifs par défaut dans les deux espaces
   document.getElementById('auto-crop').checked = true;
   document.getElementById('bw-filter').checked = true;
-  resetManualSliders();
+  setManualSlidersValues(null);
+  renderFormPagesUI();
 }
 
 function setActiveSpace(space) {
@@ -990,12 +1156,22 @@ function setActiveSpace(space) {
   renderTickets();
 }
 
-async function refreshImagePreview() {
-  if (!rawSelectedImage) return;
+async function refreshActivePagePreview() {
+  const page = formPages[activePageIndex];
+  if (!page || page.mediaType !== 'image' || !page.rawImage) return;
+
   const manualBox = document.getElementById('manual-crop-box');
   const isManual = !manualBox.classList.contains('hidden');
   const isAuto = document.getElementById('auto-crop').checked;
   const isBw = document.getElementById('bw-filter').checked;
+
+  page.manualMode = isManual;
+  page.autoCrop = isAuto;
+  page.bwFilter = isBw;
+  page.cropTop = parseInt(document.getElementById('crop-top').value, 10) || 0;
+  page.cropBottom = parseInt(document.getElementById('crop-bottom').value, 10) || 0;
+  page.cropLeft = parseInt(document.getElementById('crop-left').value, 10) || 0;
+  page.cropRight = parseInt(document.getElementById('crop-right').value, 10) || 0;
 
   let mode = 'none';
   let manualPct = null;
@@ -1003,48 +1179,82 @@ async function refreshImagePreview() {
   if (isManual) {
     mode = 'manual';
     manualPct = {
-      top: parseInt(document.getElementById('crop-top').value),
-      bottom: parseInt(document.getElementById('crop-bottom').value),
-      left: parseInt(document.getElementById('crop-left').value),
-      right: parseInt(document.getElementById('crop-right').value)
+      top: page.cropTop,
+      bottom: page.cropBottom,
+      left: page.cropLeft,
+      right: page.cropRight
     };
   } else if (isAuto) {
     mode = 'auto';
   }
 
-  currentMediaData = await processImage(rawSelectedImage, mode, currentRotation, manualPct, isBw);
-  document.getElementById('photo-preview').src = currentMediaData;
+  page.data = await processImage(page.rawImage, mode, page.rotation, manualPct, isBw);
+  document.getElementById('photo-preview').src = page.data;
+  renderFormPagesUI();
 }
 
-function handleFileSelect(e) {
-  const file = e.target.files[0];
-  if (!file) return;
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => resolve(ev.target.result);
+    reader.onerror = (err) => reject(err);
+    reader.readAsDataURL(file);
+  });
+}
 
-  const reader = new FileReader();
-  reader.onload = async (ev) => {
+async function handleFileSelect(e) {
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
+
+  const remaining = MAX_PAGES_PER_TICKET - formPages.length;
+  if (remaining <= 0) {
+    alert(`Maximum ${MAX_PAGES_PER_TICKET} pages par ticket atteint.`);
+    e.target.value = '';
+    return;
+  }
+
+  const selectedFiles = files.slice(0, remaining);
+  if (files.length > remaining) {
+    alert(`Limite de ${MAX_PAGES_PER_TICKET} pages : seul(s) le(s) ${remaining} premier(s) fichier(s) ont été ajoutés.`);
+  }
+
+  for (const file of selectedFiles) {
+    const dataUrl = await readFileAsDataURL(file);
     if (file.type === 'application/pdf') {
-      currentMediaType = 'pdf';
-      currentMediaData = ev.target.result;
-      rawSelectedImage = '';
-      document.getElementById('photo-preview').classList.add('hidden');
-      document.getElementById('crop-option').classList.add('hidden');
-      document.getElementById('manual-crop-box').classList.add('hidden');
-      document.getElementById('pdf-preview').classList.remove('hidden');
+      formPages.push({
+        mediaType: 'pdf',
+        data: dataUrl,
+        rawImage: '',
+        rotation: 0,
+        autoCrop: false,
+        bwFilter: false,
+        manualMode: false,
+        cropTop: 0,
+        cropBottom: 0,
+        cropLeft: 0,
+        cropRight: 0
+      });
     } else {
-      currentMediaType = 'image';
-      rawSelectedImage = ev.target.result;
-      currentRotation = 0;
-      resetManualSliders();
-      document.getElementById('manual-crop-box').classList.add('hidden');
-      document.getElementById('auto-crop').checked = true;
-      await refreshImagePreview();
-
-      document.getElementById('pdf-preview').classList.add('hidden');
-      document.getElementById('crop-option').classList.remove('hidden');
-      document.getElementById('photo-preview').classList.remove('hidden');
+      const processed = await processImage(dataUrl, 'auto', 0, null, true);
+      formPages.push({
+        mediaType: 'image',
+        data: processed,
+        rawImage: dataUrl,
+        rotation: 0,
+        autoCrop: true,
+        bwFilter: true,
+        manualMode: false,
+        cropTop: 0,
+        cropBottom: 0,
+        cropLeft: 0,
+        cropRight: 0
+      });
     }
-  };
-  reader.readAsDataURL(file);
+  }
+
+  activePageIndex = formPages.length - 1;
+  selectFormPage(activePageIndex);
+  e.target.value = '';
 }
 
 function dataURLtoFile(dataUrl, filename) {
@@ -1068,7 +1278,8 @@ function getAllTicketsAsync() {
 
 // Empreinte unique d'un ticket pour détecter les doublons même si l'ID a changé
 function getTicketSignature(t) {
-  return `${getTicketSpace(t)}|${(t.name || '').trim().toLowerCase()}|${t.purchaseDate || ''}|${(t.store || '').trim().toLowerCase()}|${t.price || ''}`;
+  const pagesCount = getTicketPages(t).length;
+  return `${getTicketSpace(t)}|${(t.name || '').trim().toLowerCase()}|${t.purchaseDate || ''}|${(t.store || '').trim().toLowerCase()}|${t.price || ''}|${pagesCount}`;
 }
 
 function executeImport(items, replaceAll) {
@@ -1288,10 +1499,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('auto-crop').onchange = () => {
     document.getElementById('manual-crop-box').classList.add('hidden');
-    refreshImagePreview();
+    refreshActivePagePreview();
   };
 
-  document.getElementById('bw-filter').onchange = () => refreshImagePreview();
+  document.getElementById('bw-filter').onchange = () => refreshActivePagePreview();
 
   document.getElementById('btn-manual-crop').onclick = () => {
     const box = document.getElementById('manual-crop-box');
@@ -1299,21 +1510,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!box.classList.contains('hidden')) {
       document.getElementById('auto-crop').checked = false;
     }
-    refreshImagePreview();
+    refreshActivePagePreview();
   };
 
   ['crop-top', 'crop-bottom', 'crop-left', 'crop-right'].forEach(id => {
-    document.getElementById(id).oninput = () => refreshImagePreview();
+    document.getElementById(id).oninput = () => refreshActivePagePreview();
   });
 
   document.getElementById('btn-rotate').onclick = () => {
-    currentRotation = (currentRotation + 90) % 360;
-    refreshImagePreview();
+    const page = formPages[activePageIndex];
+    if (!page || page.mediaType !== 'image') return;
+    page.rotation = (page.rotation + 90) % 360;
+    refreshActivePagePreview();
   };
 
   form.onsubmit = (e) => {
     e.preventDefault();
-    if (!currentMediaData) {
+    if (formPages.length === 0) {
       alert('Merci de prendre une photo ou de sélectionner une facture PDF.');
       return;
     }
@@ -1327,6 +1540,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const purchaseDateVal = document.getElementById('purchase-date').value;
+    const serializedPages = formPages.map(p => ({
+      data: p.data,
+      mediaType: p.mediaType
+    }));
 
     const ticket = {
       id: editingTicketId || Date.now().toString(),
@@ -1338,9 +1555,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       warrantyYears: isGrocery ? '0' : document.getElementById('warranty-years').value,
       price: document.getElementById('price').value,
       notes: document.getElementById('notes').value.trim(),
-      mediaType: currentMediaType,
-      image: currentMediaData
+      mediaType: serializedPages[0].mediaType,
+      image: serializedPages[0].data
     };
+
+    if (serializedPages.length > 1) {
+      ticket.pages = serializedPages;
+    }
 
     const tx = db.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).put(ticket);
@@ -1355,40 +1576,82 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
   };
 
-  // Zoom plein écran (dialog au premier plan)
+  // Navigation multi-pages dans la modale détail
+  document.getElementById('btn-modal-prev-page').onclick = () => {
+    renderModalPage(currentModalPageIndex - 1);
+  };
+  document.getElementById('btn-modal-next-page').onclick = () => {
+    renderModalPage(currentModalPageIndex + 1);
+  };
+
+  // Zoom plein écran (dialog au premier plan) avec navigation entre pages images
   const fsViewer = document.getElementById('fullscreen-viewer');
   const fsImg = document.getElementById('fs-img');
+  const fsNav = document.getElementById('fs-page-nav');
+
+  function updateFullscreenImage(index) {
+    if (!currentTicket) return;
+    const imgPages = getTicketPages(currentTicket).filter(p => p.mediaType === 'image');
+    if (imgPages.length === 0) return;
+
+    currentFsPageIndex = Math.max(0, Math.min(index, imgPages.length - 1));
+    fsImg.src = imgPages[currentFsPageIndex].data;
+    fsImg.classList.remove('zoomed');
+
+    fsNav.classList.toggle('hidden', imgPages.length <= 1);
+    if (imgPages.length > 1) {
+      document.getElementById('fs-page-indicator').textContent = `Photo ${currentFsPageIndex + 1} / ${imgPages.length}`;
+      document.getElementById('btn-fs-prev-page').disabled = currentFsPageIndex === 0;
+      document.getElementById('btn-fs-next-page').disabled = currentFsPageIndex === imgPages.length - 1;
+    }
+  }
 
   document.getElementById('modal-img-wrap').onclick = () => {
     if (!currentTicket) return;
-    fsImg.src = currentTicket.image;
-    fsImg.classList.remove('zoomed');
+    const allPages = getTicketPages(currentTicket);
+    const activePage = allPages[currentModalPageIndex];
+    if (!activePage || activePage.mediaType !== 'image') return;
+
+    const imgPages = allPages.filter(p => p.mediaType === 'image');
+    const startIdx = Math.max(0, imgPages.findIndex(p => p.data === activePage.data));
+    updateFullscreenImage(startIdx);
     fsViewer.showModal();
   };
 
+  document.getElementById('btn-fs-prev-page').onclick = () => updateFullscreenImage(currentFsPageIndex - 1);
+  document.getElementById('btn-fs-next-page').onclick = () => updateFullscreenImage(currentFsPageIndex + 1);
   fsImg.onclick = () => fsImg.classList.toggle('zoomed');
   document.getElementById('btn-close-fs').onclick = () => fsViewer.close();
 
-  // Partage natif d'un ticket
+  // Partage natif d'un ticket (mono ou multi-pages)
   document.getElementById('btn-share').onclick = async () => {
     if (!currentTicket) return;
-    const isPdf = currentTicket.mediaType === 'pdf' || currentTicket.image.startsWith('data:application/pdf');
-    const ext = isPdf ? 'pdf' : 'jpg';
+    const pages = getTicketPages(currentTicket);
+    if (pages.length === 0) return;
+
     const safeName = currentTicket.name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'ticket';
-    const file = dataURLtoFile(currentTicket.image, `${safeName}.${ext}`);
+    const files = pages.map((p, idx) => {
+      const ext = p.mediaType === 'pdf' ? 'pdf' : 'jpg';
+      const suffix = pages.length > 1 ? `_p${idx + 1}` : '';
+      return dataURLtoFile(p.data, `${safeName}${suffix}.${ext}`);
+    });
     const text = `${currentTicket.name}${currentTicket.store ? ' (' + currentTicket.store + ')' : ''} — Acheté le ${new Date(currentTicket.purchaseDate).toLocaleDateString('fr-BE')}`;
 
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (navigator.canShare && navigator.canShare({ files })) {
       try {
-        await navigator.share({ title: currentTicket.name, text, files: [file] });
+        await navigator.share({ title: currentTicket.name, text, files });
       } catch (err) {
         if (err.name !== 'AbortError') alert('Impossible de partager ce fichier.');
       }
     } else {
-      const a = document.createElement('a');
-      a.href = currentTicket.image;
-      a.download = `${safeName}.${ext}`;
-      a.click();
+      pages.forEach((p, idx) => {
+        const ext = p.mediaType === 'pdf' ? 'pdf' : 'jpg';
+        const suffix = pages.length > 1 ? `_p${idx + 1}` : '';
+        const a = document.createElement('a');
+        a.href = p.data;
+        a.download = `${safeName}${suffix}.${ext}`;
+        a.click();
+      });
     }
   };
 
@@ -1408,17 +1671,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     editingTicketId = currentTicket.id;
-    currentMediaData = currentTicket.image;
-    currentMediaType = currentTicket.mediaType || (currentTicket.image.startsWith('data:application/pdf') ? 'pdf' : 'image');
-    rawSelectedImage = currentMediaType === 'image' ? currentTicket.image : '';
-    currentRotation = 0;
-    resetManualSliders();
     syncFormUIForSpace(ticketSpace);
 
     document.getElementById('form-title').textContent = ticketSpace === 'grocery'
       ? 'Modifier le ticket de courses'
       : 'Modifier le ticket de garantie';
-    document.getElementById('file-req').textContent = '(laisser vide pour conserver)';
+    document.getElementById('file-req').textContent = '(ajouter ou modifier les pages)';
     document.getElementById('name').value = currentTicket.name;
     document.getElementById('store').value = currentTicket.store || '';
     document.getElementById('category').value = (currentTicket.category && CATEGORIES[currentTicket.category]) ? currentTicket.category : '';
@@ -1427,20 +1685,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('price').value = currentTicket.price || '';
     document.getElementById('notes').value = currentTicket.notes || '';
 
-    document.getElementById('manual-crop-box').classList.add('hidden');
-    if (currentMediaType === 'pdf') {
-      document.getElementById('crop-option').classList.add('hidden');
-      document.getElementById('photo-preview').classList.add('hidden');
-      document.getElementById('pdf-preview').classList.remove('hidden');
-    } else {
-      document.getElementById('auto-crop').checked = false;
-      document.getElementById('bw-filter').checked = false;
-      document.getElementById('crop-option').classList.remove('hidden');
-      document.getElementById('pdf-preview').classList.add('hidden');
-      const preview = document.getElementById('photo-preview');
-      preview.src = currentMediaData;
-      preview.classList.remove('hidden');
-    }
+    formPages = getTicketPages(currentTicket).map(p => ({
+      mediaType: p.mediaType,
+      data: p.data,
+      rawImage: p.mediaType === 'image' ? p.data : '',
+      rotation: 0,
+      autoCrop: false,
+      bwFilter: false,
+      manualMode: false,
+      cropTop: 0,
+      cropBottom: 0,
+      cropLeft: 0,
+      cropRight: 0
+    }));
+
+    activePageIndex = 0;
+    selectFormPage(0);
 
     form.classList.remove('hidden');
     form.scrollIntoView({ behavior: 'smooth' });

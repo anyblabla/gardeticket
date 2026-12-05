@@ -1,3 +1,8 @@
+## [2.13] - 2026-12-05
+
+### Ajouté
+- **Tickets multi-pages (jusqu'à 6 pages par achat)** : possibilité d'associer plusieurs photos ou factures PDF à un même ticket (ex. ticket de caisse + certificat d'extension de garantie), avec bande de vignettes dans le formulaire, recadrage/rotation indépendant par page, navigation `Page X / Y` dans la fiche détail et le zoom plein écran, pastille `📑 X pages` dans la liste et partage groupé de toutes les pages.
+
 # Changelog — GardeTicket
 
 Toutes les évolutions notables de **GardeTicket** sont listées dans ce fichier.
