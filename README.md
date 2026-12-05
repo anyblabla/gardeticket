@@ -8,7 +8,9 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 > - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
 
 - 🗂️ Deux espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés) et **🛒 Courses** (tickets de supermarché avec calcul du budget mensuel et nettoyage des tickets de plus de 3 mois)
+- 📑 **Tickets multi-pages** : jusqu'à 6 photos ou factures PDF par achat (recadrage et rotation par page, navigation plein écran et partage groupé)
 - 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
+- 📄 **Export PDF récapitulatif SAV** (`📄 Dossier PDF`) : génération 100 % locale d'un dossier A4 aux couleurs du thème avec les infos de garantie, le numéro de série et tous les justificatifs
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
 - 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin)
 - 💾 Suivi intelligent des sauvegardes (compteur de modifications et rappel doux), export local (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons
@@ -49,7 +51,7 @@ services:
     ports:
       - "8080:80"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- [http://127.0.0.1/](http://127.0.0.1/) > /dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -155,7 +157,7 @@ sudo bash deploy/install.sh --update
 ```
 
 > ⚠️ Le service worker met les fichiers en cache hors ligne. À chaque modification des fichiers de `app/`,
-> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v30`), sinon les téléphones garderont l'ancienne version.
+> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v36`), sinon les téléphones garderont l'ancienne version.
 
 ## Points importants
 
