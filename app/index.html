@@ -8,7 +8,7 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.14">
+  <link rel="stylesheet" href="style.css?v=2.15">
 </head>
 <body>
   <header>
@@ -240,7 +240,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p id="footer-backup-status">💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.14</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.15</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -322,17 +322,21 @@
   <!-- Modale des nouveautés de la version actuelle -->
   <dialog id="modal-changelog">
     <div class="modal-content">
-      <h3>✨ Nouveautés — Version 2.14</h3>
+      <h3>✨ Nouveautés — Version 2.15</h3>
       <p>Voici ce qu'apporte la version actuelle de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
-          <strong>📄 Export PDF récapitulatif prêt pour le SAV</strong>
-          <span>Génère en un clic un dossier PDF A4 complet (100 % local, même hors ligne) contenant les informations de garantie, le numéro de série et toutes les photos du ticket.</span>
+          <strong>🔤 Noms de fichiers exportés avec accents lisibles</strong>
+          <span>Les caractères accentués dans le titre d'un ticket (par exemple « Décapeur thermique ») sont désormais convertis proprement sans accent (<code>dossier-decapeur_thermique.pdf</code>) au lieu d'être remplacés par un tiret bas.</span>
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.13, v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
+        <summary>Versions précédentes (v2.14, v2.13, v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
         <ul class="roadmap-list">
+          <li>
+            <strong>📄 Export PDF récapitulatif prêt pour le SAV (v2.14)</strong>
+            <span>Génère en un clic un dossier PDF A4 complet (100 % local, même hors ligne) contenant les informations de garantie, le numéro de série et toutes les photos du ticket.</span>
+          </li>
           <li>
             <strong>📑 Tickets multi-pages jusqu'à 6 pages par achat (v2.13)</strong>
             <span>Associe plusieurs photos ou factures PDF à un même ticket (par exemple ticket de caisse + certificat d'extension de garantie), feuillette-les en plein écran et partage toutes les pages en un seul envoi.</span>
@@ -422,6 +426,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2.14"></script>
+  <script src="app.js?v=2.15"></script>
 </body>
 </html>

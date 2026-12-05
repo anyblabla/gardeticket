@@ -1,4 +1,9 @@
-## [2.14] - 2026-12-05
+# Changelog
+
+## [2.15] - 2026-12-05
+
+### Corrigé
+- Conservation des lettres accentuées (normalisation NFD sans diacritiques) dans les noms de fichiers exportés (`dossier-decapeur_thermique.pdf`, rappels `.ics`, partage natif).
 
 ### Ajouté
 - **Export PDF récapitulatif prêt pour le SAV (`📄 Dossier PDF`)** : génération 100 % locale (sans dépendance externe, fonctionnelle hors ligne) d'un document A4 aux couleurs du thème actif regroupant les informations de garantie, le numéro de série et l'ensemble des justificatifs du ticket.

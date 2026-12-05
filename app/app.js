@@ -1,4 +1,4 @@
-const APP_VERSION = '2.14';
+const APP_VERSION = '2.15';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -366,6 +366,15 @@ function processImage(dataUrl, mode, rotationDeg = 0, manualPct = null, bwMode =
 
 function escapeHTML(str) {
   return str.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function sanitizeFileName(name, fallback = 'ticket') {
+  return String(name || fallback)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || fallback;
 }
 
 function getWarrantyStatus(purchaseDate, years) {
@@ -836,7 +845,7 @@ function renderModalPage(index = 0) {
     const link = document.getElementById('btn-open-pdf');
     link.href = activePage.data;
     const suffix = isMulti ? `_p${currentModalPageIndex + 1}` : '';
-    link.download = `${currentTicket.name.replace(/[^a-z0-9]/gi, '_')}${suffix}.pdf`;
+    link.download = `${sanitizeFileName(currentTicket.name)}${suffix}.pdf`;
   } else {
     pdfBox.classList.add('hidden');
     imgWrap.classList.remove('hidden');
@@ -944,7 +953,7 @@ function downloadWarrantyReminder(ticket) {
     'END:VCALENDAR'
   ].join('\r\n');
 
-  const safeName = ticket.name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'ticket';
+  const safeName = sanitizeFileName(ticket.name);
   const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1298,7 +1307,7 @@ async function generateTicketSummaryPDF(ticket) {
   const finalPdf = concatByteArrays(pdfChunks);
   const blob = new Blob([finalPdf], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
-  const safeName = (ticket.name || 'ticket').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  const safeName = sanitizeFileName(ticket.name);
   const a = document.createElement('a');
   a.href = url;
   a.download = `dossier-${safeName}.pdf`;
@@ -1988,7 +1997,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pages = getTicketPages(currentTicket);
     if (pages.length === 0) return;
 
-    const safeName = currentTicket.name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'ticket';
+    const safeName = sanitizeFileName(currentTicket.name);
     const files = pages.map((p, idx) => {
       const ext = p.mediaType === 'pdf' ? 'pdf' : 'jpg';
       const suffix = pages.length > 1 ? `_p${idx + 1}` : '';
