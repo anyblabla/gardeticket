@@ -1,4 +1,4 @@
-const APP_VERSION = '2.13';
+const APP_VERSION = '2.14';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -37,6 +37,11 @@ let pendingImportItems = [];
 
 function getCategoryLabel(catKey) {
   return CATEGORIES[catKey] || '';
+}
+
+function getCategoryPlainLabel(catKey) {
+  const full = getCategoryLabel(catKey);
+  return full ? full.replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
 }
 
 function getTicketPages(ticket) {
@@ -947,6 +952,360 @@ function downloadWarrantyReminder(ticket) {
   a.click();
 }
 
+// Génération PDF récapitulatif 100 % locale (A4, multi-pages, sans dépendance externe)
+function hexToPdfRgb(hex) {
+  const clean = (hex || '#1C7176').replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  return `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)}`;
+}
+
+function encodePdfWinAnsi(str) {
+  const cleaned = String(str || '').replace(/[\r\n\t\u00A0\u2007\u2009\u202F]+/g, ' ');
+  const bytes = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const code = cleaned.charCodeAt(i);
+    if (code === 0x20AC) {
+      bytes.push(0x80); // Symbole Euro en WinAnsiEncoding
+    } else if (code === 0x2019 || code === 0x2018) {
+      bytes.push(0x27);
+    } else if (code === 0x2013 || code === 0x2014) {
+      bytes.push(0x2D);
+    } else if (code === 0x2026) {
+      bytes.push(0x2E, 0x2E, 0x2E);
+    } else if (code >= 0x20 && code <= 0xFF) {
+      bytes.push(code);
+    } else {
+      bytes.push(0x3F);
+    }
+  }
+  return new Uint8Array(bytes);
+}
+
+function pdfTextLiteralBytes(str) {
+  const raw = encodePdfWinAnsi(str);
+  const out = [0x28]; // '('
+  for (let i = 0; i < raw.length; i++) {
+    const b = raw[i];
+    if (b === 0x28 || b === 0x29 || b === 0x5C) {
+      out.push(0x5C, b);
+    } else {
+      out.push(b);
+    }
+  }
+  out.push(0x29); // ')'
+  return new Uint8Array(out);
+}
+
+function wrapPdfLines(text, maxChars = 72, maxLines = 3) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines = [];
+  let current = '';
+
+  for (const word of words) {
+    if (!current) {
+      current = word.length > maxChars ? word.slice(0, maxChars - 1) + '...' : word;
+    } else if ((current + ' ' + word).length <= maxChars) {
+      current += ' ' + word;
+    } else {
+      lines.push(current);
+      if (lines.length >= maxLines) break;
+      current = word.length > maxChars ? word.slice(0, maxChars - 1) + '...' : word;
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+  return lines;
+}
+
+function dataUrlToJpegInfo(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      let jpegUrl = dataUrl;
+
+      if (!dataUrl.startsWith('data:image/jpeg')) {
+        const c = document.createElement('canvas');
+        c.width = width;
+        c.height = height;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0);
+        jpegUrl = c.toDataURL('image/jpeg', 0.85);
+      }
+
+      const b64 = jpegUrl.split(',')[1];
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      resolve({ width, height, bytes });
+    };
+    img.onerror = (err) => reject(err);
+    img.src = dataUrl;
+  });
+}
+
+async function generateTicketSummaryPDF(ticket) {
+  const pages = getTicketPages(ticket);
+  if (pages.length === 0) return;
+
+  const isGrocery = getTicketSpace(ticket) === 'grocery';
+  const activeTheme = localStorage.getItem('gardeticket_theme') || 'teal';
+  const primaryRgb = hexToPdfRgb(THEME_COLORS[activeTheme] || THEME_COLORS.teal);
+
+  const pageAssets = [];
+  for (const p of pages) {
+    if (p.mediaType === 'image') {
+      const info = await dataUrlToJpegInfo(p.data);
+      pageAssets.push({ type: 'image', ...info });
+    } else {
+      pageAssets.push({ type: 'pdf' });
+    }
+  }
+
+  const encoder = new TextEncoder();
+  const strToBytes = (s) => encoder.encode(s);
+  const concatByteArrays = (arrays) => {
+    const total = arrays.reduce((acc, a) => acc + a.length, 0);
+    const merged = new Uint8Array(total);
+    let pos = 0;
+    for (const a of arrays) {
+      merged.set(a, pos);
+      pos += a.length;
+    }
+    return merged;
+  };
+
+  // Construction du flux d'instructions PDF avec texte encodé en WinAnsi
+  const createStreamBuilder = () => {
+    const parts = [];
+    return {
+      cmd(line) {
+        parts.push(strToBytes(line + '\n'));
+      },
+      text(fontKey, size, x, y, str, rgb = '0.06 0.09 0.16') {
+        parts.push(strToBytes(`BT /${fontKey} ${size} Tf ${rgb} rg 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm `));
+        parts.push(pdfTextLiteralBytes(str));
+        parts.push(strToBytes(' Tj ET\n'));
+      },
+      toBytes() {
+        return concatByteArrays(parts);
+      }
+    };
+  };
+
+  const A4_W = 595.28;
+  const A4_H = 841.89;
+  const MARGIN = 40;
+  const CONTENT_W = A4_W - MARGIN * 2;
+
+  const purchaseDateFr = new Date(ticket.purchaseDate).toLocaleDateString('fr-BE');
+  const priceVal = parsePrice(ticket.price);
+  const generatedFr = new Date().toLocaleDateString('fr-BE');
+  const catPlain = getCategoryPlainLabel(ticket.category);
+
+  const rows = [];
+  rows.push({ label: isGrocery ? 'Libellé :' : 'Objet :', value: ticket.name || 'Non précisé' });
+  if (ticket.store && ticket.store.trim()) {
+    rows.push({ label: 'Magasin :', value: ticket.store.trim() });
+  }
+  if (!isGrocery && catPlain) {
+    rows.push({ label: 'Catégorie :', value: catPlain });
+  }
+  rows.push({ label: isGrocery ? 'Date des courses :' : "Date d'achat :", value: purchaseDateFr });
+
+  if (!isGrocery) {
+    const years = parseInt(ticket.warrantyYears, 10) || 2;
+    const w = getWarrantyStatus(ticket.purchaseDate, years);
+    const durationTxt = years === 99 ? 'Garantie à vie' : `${years} an${years > 1 ? 's' : ''} (${w.endStr})`;
+    rows.push({ label: 'Garantie :', value: durationTxt });
+  }
+  if (priceVal > 0) {
+    rows.push({ label: 'Montant :', value: formatEuro(priceVal) });
+  }
+  if (ticket.notes && ticket.notes.trim()) {
+    const noteLines = wrapPdfLines(ticket.notes.trim(), 66, 2);
+    noteLines.forEach((ln, idx) => {
+      rows.push({ label: idx === 0 ? 'Note / N° série :' : '', value: ln });
+    });
+  }
+  rows.push({ label: 'Justificatifs :', value: `${pageAssets.length} page${pageAssets.length > 1 ? 's' : ''}` });
+
+  // Objets PDF :
+  // 1: Catalog, 2: Pages, 3: Helvetica, 4: Helvetica-Bold, 5..: XObjects images, puis Page + ContentStream par page
+  const objects = new Map();
+  let nextObjId = 5;
+
+  const imageObjIds = pageAssets.map(asset => {
+    if (asset.type !== 'image') return null;
+    const id = nextObjId++;
+    const header = strToBytes(
+      `${id} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${asset.width} /Height ${asset.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${asset.bytes.length} >>\nstream\n`
+    );
+    const footer = strToBytes('\nendstream\nendobj\n');
+    objects.set(id, concatByteArrays([header, asset.bytes, footer]));
+    return id;
+  });
+
+  const pageObjIds = [];
+
+  pageAssets.forEach((asset, idx) => {
+    const sb = createStreamBuilder();
+    const imgObjId = imageObjIds[idx];
+    const xObjectEntries = [];
+
+    if (idx === 0) {
+      // Bandeau d'en-tête sur la page 1
+      const headerH = 64;
+      const headerY = A4_H - MARGIN - headerH;
+      sb.cmd(`${primaryRgb} rg`);
+      sb.cmd(`${MARGIN} ${headerY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${headerH} re f`);
+
+      const docTitle = isGrocery ? 'RÉCAPITULATIF TICKET DE COURSES' : 'DOSSIER DE GARANTIE — JUSTIFICATIF SAV';
+      sb.text('F2', 14, MARGIN + 16, headerY + 38, docTitle, '1 1 1');
+      sb.text('F1', 9.5, MARGIN + 16, headerY + 18, `Document généré localement par GardeTicket le ${generatedFr}`, '0.92 0.96 0.96');
+
+      // Encadré des informations
+      const rowH = 19;
+      const boxPad = 14;
+      const boxH = boxPad * 2 + rows.length * rowH;
+      const boxY = headerY - 14 - boxH;
+
+      sb.cmd('0.97 0.98 0.99 rg');
+      sb.cmd('0.80 0.84 0.88 RG');
+      sb.cmd('0.8 w');
+      sb.cmd(`${MARGIN} ${boxY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${boxH.toFixed(2)} re B`);
+
+      let curY = boxY + boxH - boxPad - 12;
+      rows.forEach(r => {
+        if (r.label) {
+          sb.text('F2', 10, MARGIN + 14, curY, r.label, '0.28 0.34 0.41');
+        }
+        sb.text('F1', 10, MARGIN + 135, curY, r.value, '0.06 0.09 0.16');
+        curY -= rowH;
+      });
+
+      // Zone justificatif sous le tableau récapitulatif
+      const captionY = boxY - 18;
+      sb.text('F2', 10, MARGIN, captionY, `Justificatif (Page 1 / ${pageAssets.length})`, primaryRgb);
+
+      const availTop = captionY - 10;
+      const availBottom = MARGIN + 18;
+      const availH = availTop - availBottom;
+
+      if (asset.type === 'image' && imgObjId && availH > 60) {
+        const scale = Math.min(CONTENT_W / asset.width, availH / asset.height);
+        const drawW = asset.width * scale;
+        const drawH = asset.height * scale;
+        const drawX = MARGIN + (CONTENT_W - drawW) / 2;
+        const drawY = availTop - drawH;
+
+        sb.cmd('0.85 0.88 0.91 RG 0.6 w');
+        sb.cmd(`${drawX.toFixed(2)} ${drawY.toFixed(2)} ${drawW.toFixed(2)} ${drawH.toFixed(2)} re S`);
+        sb.cmd(`q ${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${drawX.toFixed(2)} ${drawY.toFixed(2)} cm /Im0 Do Q`);
+        xObjectEntries.push(`/Im0 ${imgObjId} 0 R`);
+      } else if (asset.type === 'pdf') {
+        const noticeH = 64;
+        const noticeY = availTop - noticeH;
+        sb.cmd('0.98 0.98 0.99 rg 0.75 0.80 0.85 RG 0.8 w');
+        sb.cmd(`${MARGIN} ${noticeY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${noticeH} re B`);
+        sb.text('F2', 10, MARGIN + 16, noticeY + 38, 'Facture PDF originale (Page 1)', '0.06 0.09 0.16');
+        sb.text('F1', 9.5, MARGIN + 16, noticeY + 20, 'Ce justificatif est un fichier PDF : pense à le joindre en pièce jointe avec ce dossier.', '0.35 0.41 0.49');
+      }
+    } else {
+      // Pages suivantes (2..N)
+      const topBarY = A4_H - MARGIN - 24;
+      sb.text('F2', 11, MARGIN, topBarY + 6, `${ticket.name} — Justificatif (Page ${idx + 1} / ${pageAssets.length})`, primaryRgb);
+      sb.cmd('0.82 0.85 0.89 RG 0.7 w');
+      sb.cmd(`${MARGIN} ${topBarY.toFixed(2)} ${(MARGIN + CONTENT_W).toFixed(2)} ${topBarY.toFixed(2)} l S`);
+
+      const availTop = topBarY - 14;
+      const availBottom = MARGIN + 18;
+      const availH = availTop - availBottom;
+
+      if (asset.type === 'image' && imgObjId) {
+        const scale = Math.min(CONTENT_W / asset.width, availH / asset.height);
+        const drawW = asset.width * scale;
+        const drawH = asset.height * scale;
+        const drawX = MARGIN + (CONTENT_W - drawW) / 2;
+        const drawY = availTop - drawH;
+
+        sb.cmd('0.85 0.88 0.91 RG 0.6 w');
+        sb.cmd(`${drawX.toFixed(2)} ${drawY.toFixed(2)} ${drawW.toFixed(2)} ${drawH.toFixed(2)} re S`);
+        sb.cmd(`q ${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${drawX.toFixed(2)} ${drawY.toFixed(2)} cm /Im0 Do Q`);
+        xObjectEntries.push(`/Im0 ${imgObjId} 0 R`);
+      } else {
+        const noticeH = 72;
+        const noticeY = availTop - noticeH;
+        sb.cmd('0.98 0.98 0.99 rg 0.75 0.80 0.85 RG 0.8 w');
+        sb.cmd(`${MARGIN} ${noticeY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${noticeH} re B`);
+        sb.text('F2', 10.5, MARGIN + 16, noticeY + 42, `Facture PDF originale (Page ${idx + 1} / ${pageAssets.length})`, '0.06 0.09 0.16');
+        sb.text('F1', 9.5, MARGIN + 16, noticeY + 22, 'Ce justificatif est un fichier PDF : pense à le joindre en pièce jointe avec ce dossier.', '0.35 0.41 0.49');
+      }
+    }
+
+    // Pied de page discret
+    sb.text('F1', 8.5, MARGIN, MARGIN, `GardeTicket (BlablaLinux) — Page ${idx + 1} / ${pageAssets.length}`, '0.45 0.50 0.56');
+
+    const streamBytes = sb.toBytes();
+    const contentId = nextObjId++;
+    const pageId = nextObjId++;
+    pageObjIds.push(pageId);
+
+    const contentHeader = strToBytes(`${contentId} 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`);
+    const contentFooter = strToBytes('endstream\nendobj\n');
+    objects.set(contentId, concatByteArrays([contentHeader, streamBytes, contentFooter]));
+
+    const xObjDict = xObjectEntries.length ? `/XObject << ${xObjectEntries.join(' ')} >>` : '';
+    const pageDict = `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_W} ${A4_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> ${xObjDict} >> /Contents ${contentId} 0 R >>\nendobj\n`;
+    objects.set(pageId, strToBytes(pageDict));
+  });
+
+  objects.set(1, strToBytes('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
+  objects.set(2, strToBytes(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageObjIds.length} >>\nendobj\n`));
+  objects.set(3, strToBytes('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n'));
+  objects.set(4, strToBytes('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n'));
+
+  const maxObjId = nextObjId - 1;
+  const pdfChunks = [];
+  const offsets = new Array(maxObjId + 1).fill(0);
+
+  const headerBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]);
+  pdfChunks.push(headerBytes);
+  let currentOffset = headerBytes.length;
+
+  for (let id = 1; id <= maxObjId; id++) {
+    offsets[id] = currentOffset;
+    const objBytes = objects.get(id);
+    pdfChunks.push(objBytes);
+    currentOffset += objBytes.length;
+  }
+
+  const xrefOffset = currentOffset;
+  let xrefStr = `xref\n0 ${maxObjId + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= maxObjId; id++) {
+    xrefStr += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
+  }
+  xrefStr += `trailer\n<< /Size ${maxObjId + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  pdfChunks.push(strToBytes(xrefStr));
+
+  const finalPdf = concatByteArrays(pdfChunks);
+  const blob = new Blob([finalPdf], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const safeName = (ticket.name || 'ticket').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dossier-${safeName}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 function setManualSlidersValues(page) {
   document.getElementById('crop-top').value = page ? page.cropTop : 0;
   document.getElementById('crop-bottom').value = page ? page.cropBottom : 0;
@@ -1652,6 +2011,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         a.download = `${safeName}${suffix}.${ext}`;
         a.click();
       });
+    }
+  };
+
+  // Export PDF récapitulatif pour le SAV
+  document.getElementById('btn-export-pdf').onclick = async () => {
+    if (!currentTicket) return;
+    const btn = document.getElementById('btn-export-pdf');
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Création PDF...';
+    try {
+      await generateTicketSummaryPDF(currentTicket);
+    } catch (err) {
+      alert('Impossible de générer le dossier PDF pour ce ticket.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevLabel;
     }
   };
 

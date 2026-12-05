@@ -8,7 +8,7 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.13">
+  <link rel="stylesheet" href="style.css?v=2.14">
 </head>
 <body>
   <header>
@@ -240,7 +240,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p id="footer-backup-status">💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.13</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.14</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -268,6 +268,7 @@
       </div>
       <div class="modal-buttons">
         <button id="btn-share" class="btn-primary btn-share">📤 Partager</button>
+        <button id="btn-export-pdf" class="btn-secondary">📄 Dossier PDF</button>
         <button id="btn-reminder" class="btn-secondary">🔔 Rappel agenda</button>
         <button id="btn-edit" class="btn-secondary">✏️ Modifier</button>
         <button id="btn-delete" class="btn-danger">Supprimer</button>
@@ -321,17 +322,21 @@
   <!-- Modale des nouveautés de la version actuelle -->
   <dialog id="modal-changelog">
     <div class="modal-content">
-      <h3>✨ Nouveautés — Version 2.13</h3>
+      <h3>✨ Nouveautés — Version 2.14</h3>
       <p>Voici ce qu'apporte la version actuelle de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
-          <strong>📑 Tickets multi-pages (jusqu'à 6 pages par achat)</strong>
-          <span>Associe plusieurs photos ou factures PDF à un même ticket (par exemple ticket de caisse + certificat d'extension de garantie), feuillette-les en plein écran et partage toutes les pages en un seul envoi.</span>
+          <strong>📄 Export PDF récapitulatif prêt pour le SAV</strong>
+          <span>Génère en un clic un dossier PDF A4 complet (100 % local, même hors ligne) contenant les informations de garantie, le numéro de série et toutes les photos du ticket.</span>
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
+        <summary>Versions précédentes (v2.13, v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
         <ul class="roadmap-list">
+          <li>
+            <strong>📑 Tickets multi-pages jusqu'à 6 pages par achat (v2.13)</strong>
+            <span>Associe plusieurs photos ou factures PDF à un même ticket (par exemple ticket de caisse + certificat d'extension de garantie), feuillette-les en plein écran et partage toutes les pages en un seul envoi.</span>
+          </li>
           <li>
             <strong>🗂️ Catégories de garanties, filtres combinés et alignement mobile (v2.12)</strong>
             <span>Classe chaque garantie par catégorie, combine recherche, statut et catégorie avec compteurs dynamiques, et profite d'un affichage mobile aligné bord à bord sans défilement horizontal.</span>
@@ -400,11 +405,15 @@
   <dialog id="modal-roadmap">
     <div class="modal-content">
       <h3>🚀 Prochaines fonctionnalités</h3>
-      <p>Voici la prochaine amélioration prévue pour GardeTicket :</p>
+      <p>Toutes les améliorations initiales sont désormais disponibles ! Voici les prochaines pistes envisagées :</p>
       <ul class="roadmap-list">
         <li>
-          <strong>📤 Export PDF récapitulatif</strong>
-          <span>Générer un dossier PDF prêt à envoyer au SAV avec la photo du ticket et les infos de garantie.</span>
+          <strong>⏰ Délai de rappel agenda personnalisable</strong>
+          <span>Choisir entre 15, 30 ou 60 jours avant l'échéance lors de la création de l'événement calendrier.</span>
+        </li>
+        <li>
+          <strong>📊 Export CSV des dépenses</strong>
+          <span>Exporter le tableau des garanties ou des courses au format tableur (<code>.csv</code>) pour le suivi annuel.</span>
         </li>
       </ul>
       <div class="modal-buttons">
@@ -413,6 +422,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2.13"></script>
+  <script src="app.js?v=2.14"></script>
 </body>
 </html>

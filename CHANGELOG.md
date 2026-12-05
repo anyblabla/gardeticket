@@ -1,3 +1,8 @@
+## [2.14] - 2026-12-05
+
+### Ajouté
+- **Export PDF récapitulatif prêt pour le SAV (`📄 Dossier PDF`)** : génération 100 % locale (sans dépendance externe, fonctionnelle hors ligne) d'un document A4 aux couleurs du thème actif regroupant les informations de garantie, le numéro de série et l'ensemble des justificatifs du ticket.
+
 ## [2.13] - 2026-12-05
 
 ### Ajouté
