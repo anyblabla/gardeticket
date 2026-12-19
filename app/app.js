@@ -1,4 +1,4 @@
-const APP_VERSION = '2.15';
+const APP_VERSION = '2.16';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -65,6 +65,12 @@ function getTicketPages(ticket) {
 
 const STORAGE_UNSAVED_KEY = 'gardeticket_unsaved_count';
 const STORAGE_LAST_BACKUP_KEY = 'gardeticket_last_backup';
+const STORAGE_REMINDER_DAYS_KEY = 'gardeticket_reminder_days';
+
+function getReminderDays() {
+  const saved = parseInt(localStorage.getItem(STORAGE_REMINDER_DAYS_KEY) || '30', 10);
+  return [15, 30, 60].includes(saved) ? saved : 30;
+}
 
 function getUnsavedCount() {
   return parseInt(localStorage.getItem(STORAGE_UNSAVED_KEY) || '0', 10) || 0;
@@ -860,20 +866,22 @@ function openModal(ticket, warranty) {
 
   document.getElementById('modal-title').textContent = ticket.name;
 
-  const btnReminder = document.getElementById('btn-reminder');
+  const reminderGroup = document.getElementById('reminder-group');
+  const reminderSelect = document.getElementById('reminder-days');
+  if (reminderSelect) reminderSelect.value = String(getReminderDays());
   if (isGrocery) {
     const priceVal = parsePrice(ticket.price);
     document.getElementById('modal-details').textContent =
       `${ticket.store ? ticket.store + ' — ' : ''}Courses du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${priceVal > 0 ? ' • ' + formatEuro(priceVal) : ''}`;
-    btnReminder.classList.add('hidden');
+    reminderGroup.classList.add('hidden');
   } else {
     const catLabel = getCategoryLabel(ticket.category);
     document.getElementById('modal-details').textContent =
       `${catLabel ? catLabel + ' • ' : ''}${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
     if (parseInt(ticket.warrantyYears) === 99 || warranty.status === 'expired') {
-      btnReminder.classList.add('hidden');
+      reminderGroup.classList.add('hidden');
     } else {
-      btnReminder.classList.remove('hidden');
+      reminderGroup.classList.remove('hidden');
     }
   }
 
@@ -903,7 +911,7 @@ function formatICSDate(dateObj, timePart = '090000') {
   return `${y}${m}${d}T${timePart}`;
 }
 
-function downloadWarrantyReminder(ticket) {
+function downloadWarrantyReminder(ticket, daysAhead = getReminderDays()) {
   if (getTicketSpace(ticket) === 'grocery') return;
   const years = parseInt(ticket.warrantyYears);
   if (years === 99) return;
@@ -912,8 +920,9 @@ function downloadWarrantyReminder(ticket) {
   end.setFullYear(end.getFullYear() + years);
   const endStr = end.toLocaleDateString('fr-BE');
 
+  const safeDays = [15, 30, 60].includes(parseInt(daysAhead, 10)) ? parseInt(daysAhead, 10) : 30;
   const reminderDate = new Date(end);
-  reminderDate.setDate(reminderDate.getDate() - 30);
+  reminderDate.setDate(reminderDate.getDate() - safeDays);
   const now = new Date();
   if (reminderDate < now) {
     reminderDate.setTime(now.getTime());
@@ -957,8 +966,80 @@ function downloadWarrantyReminder(ticket) {
   const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `rappel-garantie-${safeName}.ics`;
+  a.download = `rappel-garantie-${safeName}-${safeDays}j.ics`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function escapeCSV(val) {
+  const s = String(val ?? '').replace(/[\r\n]+/g, ' ').trim();
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+async function exportTicketsCSV(space = currentStatsSpace) {
+  const isGrocery = space === 'grocery';
+  const all = await getAllTicketsAsync();
+  const rows = all
+    .filter(t => getTicketSpace(t) === (isGrocery ? 'grocery' : 'warranty'))
+    .sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
+
+  if (rows.length === 0) {
+    alert(isGrocery
+      ? 'Aucun ticket de courses à exporter.'
+      : 'Aucun ticket de garantie à exporter.');
+    return;
+  }
+
+  let headers = [];
+  let lines = [];
+
+  if (isGrocery) {
+    headers = ['Date', 'Magasin', 'Libellé', 'Montant (€)', 'Note', 'Pages'];
+    lines = rows.map(t => {
+      const priceVal = parsePrice(t.price);
+      const priceStr = priceVal > 0 ? priceVal.toFixed(2).replace('.', ',') : '';
+      return [
+        t.purchaseDate ? new Date(t.purchaseDate).toLocaleDateString('fr-BE') : '',
+        t.store || '',
+        t.name || '',
+        priceStr,
+        t.notes || '',
+        getTicketPages(t).length
+      ].map(escapeCSV).join(';');
+    });
+  } else {
+    headers = ['Nom', 'Magasin', 'Catégorie', "Date d'achat", 'Garantie (ans)', 'Fin garantie', 'Statut', 'Prix (€)', 'Note / N° de série', 'Pages'];
+    lines = rows.map(t => {
+      const years = parseInt(t.warrantyYears, 10) || 2;
+      const w = getWarrantyStatus(t.purchaseDate, years);
+      const priceVal = parsePrice(t.price);
+      const priceStr = priceVal > 0 ? priceVal.toFixed(2).replace('.', ',') : '';
+      const statusTxt = w.status === 'expired' ? 'Expirée' : (w.status === 'warn' ? 'Bientôt expirée' : 'En cours');
+      return [
+        t.name || '',
+        t.store || '',
+        getCategoryPlainLabel(t.category),
+        t.purchaseDate ? new Date(t.purchaseDate).toLocaleDateString('fr-BE') : '',
+        years === 99 ? 'À vie' : years,
+        w.endStr,
+        statusTxt,
+        priceStr,
+        t.notes || '',
+        getTicketPages(t).length
+      ].map(escapeCSV).join(';');
+    });
+  }
+
+  const csvContent = '\uFEFF' + [headers.map(escapeCSV).join(';'), ...lines].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const prefix = isGrocery ? 'courses' : 'garanties';
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `gardeticket-${prefix}-${dateStr}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // Génération PDF récapitulatif 100 % locale (A4, multi-pages, sans dépendance externe)
@@ -1820,6 +1901,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   document.getElementById('stats-tab-warranty').onclick = () => renderStats('warranty');
   document.getElementById('stats-tab-grocery').onclick = () => renderStats('grocery');
+  document.getElementById('btn-export-csv').onclick = () => exportTicketsCSV(currentStatsSpace);
   document.getElementById('btn-close-stats').onclick = () => statsModal.close();
 
   // Modale des nouveautés (version actuelle)
@@ -2041,9 +2123,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   // Rappel dans l'agenda (.ics)
+  document.getElementById('reminder-days').onchange = (e) => {
+    localStorage.setItem(STORAGE_REMINDER_DAYS_KEY, e.target.value);
+  };
   document.getElementById('btn-reminder').onclick = () => {
     if (!currentTicket) return;
-    downloadWarrantyReminder(currentTicket);
+    const days = parseInt(document.getElementById('reminder-days').value, 10) || getReminderDays();
+    downloadWarrantyReminder(currentTicket, days);
   };
 
   document.getElementById('btn-edit').onclick = () => {

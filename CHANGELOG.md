@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.16] - 2026-12-19
+### Ajouté
+- **Délai de rappel agenda personnalisable** : choix entre 15, 30 ou 60 jours avant la fin de garantie directement à côté du bouton *Rappel agenda* (mémorisé localement).
+- **Export CSV des dépenses** : bouton *Export CSV* dans la fenêtre *Stats* pour exporter les garanties ou les tickets de courses au format `.csv` (UTF-8 avec BOM, séparateur `;`, compatible Excel et LibreOffice Calc).
+
+### Modifié
+- Mise à jour du mode d'emploi (`aide.html`), des notes de version et de la feuille de route (`#modal-roadmap`).
+- Incrémentation du cache Service Worker (`gardeticket-v38`).
+
 ## [2.15] - 2026-12-05
 
 ### Corrigé

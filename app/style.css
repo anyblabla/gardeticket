@@ -1151,3 +1151,26 @@ dialog.fullscreen-viewer {
 .backup-actions.highlight-pulse button {
   animation: backupHighlight 0.45s ease 2;
 }
+
+/* Groupe rappel agenda personnalisable (v2.16) */
+.reminder-group {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+.reminder-group #btn-reminder {
+  flex: 1;
+}
+.reminder-select {
+  width: auto;
+  min-width: 78px;
+  padding: 0.65rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
