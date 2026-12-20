@@ -12,7 +12,9 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 - 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
 - 📄 **Export PDF récapitulatif SAV** (`📄 Dossier PDF`) : génération 100 % locale d'un dossier A4 aux couleurs du thème avec les infos de garantie, le numéro de série et tous les justificatifs
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
-- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin)
+- 💼 **Tickets professionnels** : case à cocher dédiée (garanties et courses), badge *Pro*, filtre dynamique *Tous / Perso / Pro*, sous-total pro dans les stats et colonne *Pro* dans l'export CSV
+- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin) et **export CSV**
+- ☰ En-tête compact sur mobile (*Stats* + *Menu* regroupant l'aide, les thèmes, les nouveautés et la feuille de route)
 - 💾 Suivi intelligent des sauvegardes (compteur de modifications et rappel doux), export local (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons
 - 🎨 8 thèmes de couleurs, mode clair/sombre automatique
 - 📴 Fonctionne hors connexion (service worker)
@@ -38,7 +40,7 @@ docker-compose.yml  déploiement prêt à l'emploi via ghcr.io
 
 ### 1. Avec Docker / Docker Compose (recommandé pour auto-hébergeurs)
 
-L'image multi-architecture (`linux/amd64` et `linux/arm64`) est publiée automatiquement sur GitHub Container Registry (`ghcr.io/anyblabla/gardeticket:latest`) et sur mon Gitea (`gitea.blablalinux.be/blablalinux/gardeticket:latest`).
+L'image multi-architecture (`linux/amd64` et `linux/arm64`) est publiée automatiquement sur GitHub Container Registry (`ghcr.io/anyblabla/gardeticket:latest`) et sur mon Gitea (`gitea.blablalinux.be/blablalinux/gardeticket:latest`). Une image de test **`:dev`** est également générée à chaque push sur la branche `dev`.
 
 ```bash
 mkdir -p gardeticket && cd gardeticket

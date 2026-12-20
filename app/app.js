@@ -1,4 +1,4 @@
-const APP_VERSION = '2.16';
+const APP_VERSION = '2.17';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',

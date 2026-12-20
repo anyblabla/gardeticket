@@ -8,7 +8,7 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.16">
+  <link rel="stylesheet" href="style.css?v=2.17">
 </head>
 <body>
   <header>
@@ -256,7 +256,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p id="footer-backup-status">💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.16</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.17</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -346,21 +346,29 @@
   <!-- Modale des nouveautés de la version actuelle -->
   <dialog id="modal-changelog">
     <div class="modal-content">
-      <h3>✨ Nouveautés — Version 2.16</h3>
+      <h3>✨ Nouveautés — Version 2.17</h3>
       <p>Voici ce qu'apporte la version actuelle de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
-          <strong>⏰ Délai de rappel agenda personnalisable</strong>
-          <span>Choisis directement 15, 30 ou 60 jours avant l'échéance à côté du bouton <em>🔔 Rappel agenda</em>. Ton choix est mémorisé automatiquement.</span>
+          <strong>☰ En-tête allégé (Stats + Menu)</strong>
+          <span>Les boutons secondaires (<em>Mode d'emploi</em>, <em>Thème</em>, <em>Nouveautés</em> et <em>À venir</em>) sont désormais regroupés dans un menu déroulant pour libérer de la place sur mobile. La palette de couleurs se referme automatiquement après ton choix.</span>
         </li>
         <li>
-          <strong>📊 Export CSV des dépenses</strong>
-          <span>Depuis la fenêtre <em>Stats</em>, exporte tes garanties ou tes tickets de courses au format tableur (<code>.csv</code> UTF-8, séparateur point-virgule) compatible Excel et LibreOffice Calc.</span>
+          <strong>💼 Tickets professionnels</strong>
+          <span>Coche l'option <em>Ticket professionnel</em> dans le formulaire (garanties ou courses) : badge <em>💼 Pro</em>, filtre dynamique <em>Tous / Perso / Pro</em>, sous-total pro dans les <em>Stats</em> et colonne <em>Pro</em> (Oui / Non) dans l'export CSV.</span>
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.15, v2.14, v2.13, v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
+        <summary>Versions précédentes (v2.16, v2.15, v2.14, v2.13, v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
         <ul class="roadmap-list">
+          <li>
+            <strong>⏰ Délai de rappel agenda personnalisable (v2.16)</strong>
+            <span>Choisis directement 15, 30 ou 60 jours avant l'échéance à côté du bouton <em>🔔 Rappel agenda</em>. Ton choix est mémorisé automatiquement.</span>
+          </li>
+          <li>
+            <strong>📊 Export CSV des dépenses (v2.16)</strong>
+            <span>Depuis la fenêtre <em>Stats</em>, exporte tes garanties ou tes tickets de courses au format tableur (<code>.csv</code> UTF-8, séparateur point-virgule) compatible Excel et LibreOffice Calc.</span>
+          </li>
           <li>
             <strong>🔤 Noms de fichiers exportés avec accents lisibles (v2.15)</strong>
             <span>Les caractères accentués dans le titre d'un ticket (par exemple « Décapeur thermique ») sont désormais convertis proprement sans accent (<code>dossier-decapeur_thermique.pdf</code>) au lieu d'être remplacés par un tiret bas.</span>
@@ -441,7 +449,7 @@
   <dialog id="modal-roadmap">
     <div class="modal-content">
       <h3>🚀 Prochaines fonctionnalités</h3>
-      <p>Toutes les fonctionnalités prévues sur la feuille de route sont désormais disponibles dans GardeTicket v2.16 🎉</p>
+      <p>Toutes les fonctionnalités prévues sur la feuille de route sont désormais disponibles dans GardeTicket v2.17 🎉</p>
       <p>Si tu as une idée ou un besoin particulier, n'hésite pas à ouvrir une proposition sur le dépôt GitHub ou Gitea.</p>
       <div class="modal-buttons">
         <button type="button" id="btn-close-roadmap" class="btn-primary">Fermer</button>
@@ -449,6 +457,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2.16"></script>
+  <script src="app.js?v=2.17"></script>
 </body>
 </html>

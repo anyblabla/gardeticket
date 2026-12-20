@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.17] - 2026-12-20
+
+### Ajouté
+- **Tickets professionnels** : case à cocher *💼 Ticket professionnel* dans le formulaire (garanties et courses), badge *💼 Pro* sur les cartes et dans la fiche détail, barre de filtre *Tous / Perso / Pro* (affichée uniquement lorsqu'au moins un ticket pro existe), mention *dont X € pro* dans les *Stats* et colonne *Pro* (*Oui* / *Non*) dans l'export CSV.
+- **Image Docker de test (`:dev`)** : publication automatique d'une image multi-architecture `:dev` sur GHCR et Gitea lors des push sur la branche `dev`.
+
+### Modifié
+- **En-tête allégé (`Stats` + `Menu`)** : regroupement de *Mode d'emploi*, *Thème*, *Nouveautés* et *À venir* dans un menu déroulant `☰ Menu` (la pastille de mise à jour reste visible sur le bouton).
+- **Palette de couleurs** : fermeture automatique du sélecteur de thème après choix d'une couleur, clic à l'extérieur ou touche *Échap*.
+- **GitHub Actions** : mise à jour des actions de build Docker pour Node.js 24 (`checkout@v7`, `setup-qemu-action@v4`, `setup-buildx-action@v4`, `login-action@v4`, `build-push-action@v7`).
+- Mise à jour du mode d'emploi (`aide.html`), des notes de version, du `README.md` et incrémentation du cache Service Worker (`gardeticket-v39`).
+
 ## [2.16] - 2026-12-19
 ### Ajouté
 - **Délai de rappel agenda personnalisable** : choix entre 15, 30 ou 60 jours avant la fin de garantie directement à côté du bouton *Rappel agenda* (mémorisé localement).
