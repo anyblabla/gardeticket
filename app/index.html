@@ -15,11 +15,16 @@
     <h1>🧾 GardeTicket</h1>
     <p>Tes garanties et tickets de courses, stockés uniquement sur ton téléphone.</p>
     <div class="header-links">
-      <a href="aide.html" class="btn-help">📖 Mode d'emploi</a>
       <button type="button" id="btn-stats" class="btn-help">📊 Stats</button>
-      <button type="button" id="btn-theme" class="btn-help" aria-expanded="false">🎨 Thème</button>
-      <button type="button" id="btn-changelog" class="btn-help">✨ Nouveautés <span id="badge-new-version" class="badge-dot hidden" aria-label="Nouveau"></span></button>
-      <button type="button" id="btn-roadmap" class="btn-help">🚀 À venir</button>
+      <div class="header-menu-wrap">
+        <button type="button" id="btn-menu" class="btn-help" aria-expanded="false" aria-controls="header-menu">☰ Menu <span id="badge-menu-update" class="badge-dot hidden" aria-label="Nouveau"></span></button>
+        <div id="header-menu" class="header-menu hidden" role="menu">
+          <a href="aide.html" class="header-menu-item" role="menuitem">📖 Mode d'emploi</a>
+          <button type="button" id="btn-theme" class="header-menu-item" role="menuitem" aria-expanded="false">🎨 Thème</button>
+          <button type="button" id="btn-changelog" class="header-menu-item" role="menuitem">✨ Nouveautés <span id="badge-new-version" class="badge-dot hidden" aria-label="Nouveau"></span></button>
+          <button type="button" id="btn-roadmap" class="header-menu-item" role="menuitem">🚀 À venir</button>
+        </div>
+      </div>
     </div>
     <div id="theme-picker" class="theme-picker hidden" role="group" aria-label="Choisir une couleur principale">
       <button type="button" class="theme-swatch" data-theme="teal" style="--swatch: #1C7176;" title="Sarcelle (défaut)" aria-label="Thème Sarcelle"></button>

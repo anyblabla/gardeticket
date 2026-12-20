@@ -1174,3 +1174,48 @@ dialog.fullscreen-viewer {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Menu déroulant de l'en-tête (Stats + Menu) */
+.header-menu-wrap {
+  position: relative;
+  display: inline-block;
+}
+.header-menu {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  min-width: 195px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.35rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  z-index: 50;
+  text-align: left;
+  animation: uiPopIn 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.header-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: left;
+}
+.header-menu-item:hover,
+.header-menu-item:active {
+  background: var(--btn-sec);
+}
+.header-menu-item .badge-dot {
+  margin-left: auto;
+}

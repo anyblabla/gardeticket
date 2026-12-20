@@ -1880,10 +1880,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.reload();
   };
 
+  // Menu déroulant de l'en-tête (regroupe Aide, Thème, Nouveautés et À venir)
+  const btnMenu = document.getElementById('btn-menu');
+  const headerMenu = document.getElementById('header-menu');
+  const badgeMenuUpdate = document.getElementById('badge-menu-update');
+  const closeHeaderMenu = () => {
+    headerMenu.classList.add('hidden');
+    btnMenu.setAttribute('aria-expanded', 'false');
+  };
+  btnMenu.onclick = (ev) => {
+    ev.stopPropagation();
+    const isHidden = headerMenu.classList.toggle('hidden');
+    btnMenu.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+  };
+  document.addEventListener('click', (ev) => {
+    if (!headerMenu.classList.contains('hidden') && !ev.target.closest('.header-menu-wrap')) {
+      closeHeaderMenu();
+    }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !headerMenu.classList.contains('hidden')) {
+      closeHeaderMenu();
+    }
+  });
+
   // Sélecteur de thème par pastilles de couleur
   const btnTheme = document.getElementById('btn-theme');
   const themePicker = document.getElementById('theme-picker');
   btnTheme.onclick = () => {
+    closeHeaderMenu();
     const isHidden = themePicker.classList.toggle('hidden');
     btnTheme.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
   };
@@ -1910,12 +1935,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   const badgeNewVersion = document.getElementById('badge-new-version');
   if (localStorage.getItem('gardeticket_seen_version') !== APP_VERSION) {
     badgeNewVersion.classList.remove('hidden');
+    badgeMenuUpdate.classList.remove('hidden');
     btnChangelog.classList.add('has-update');
+    btnMenu.classList.add('has-update');
   }
   const openChangelog = () => {
+    closeHeaderMenu();
     localStorage.setItem('gardeticket_seen_version', APP_VERSION);
     badgeNewVersion.classList.add('hidden');
+    badgeMenuUpdate.classList.add('hidden');
     btnChangelog.classList.remove('has-update');
+    btnMenu.classList.remove('has-update');
     changelogModal.showModal();
   };
   btnChangelog.onclick = openChangelog;
@@ -1924,7 +1954,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Modale des futures fonctionnalités
   const roadmapModal = document.getElementById('modal-roadmap');
-  document.getElementById('btn-roadmap').onclick = () => roadmapModal.showModal();
+  document.getElementById('btn-roadmap').onclick = () => {
+    closeHeaderMenu();
+    roadmapModal.showModal();
+  };
   document.getElementById('btn-close-roadmap').onclick = () => roadmapModal.close();
 
   const form = document.getElementById('ticket-form');
