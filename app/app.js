@@ -30,6 +30,11 @@ let currentFsPageIndex = 0;
 let editingTicketId = null;
 let currentFilter = 'all';
 let currentCategoryFilter = 'all';
+let currentProFilter = 'all'; // 'all' | 'perso' | 'pro'
+
+function isProTicket(ticket) {
+  return Boolean(ticket && ticket.isPro);
+}
 let currentSpace = 'warranty'; // 'warranty' | 'grocery'
 let currentStatsSpace = 'warranty'; // 'warranty' | 'grocery'
 let currentGroceryMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
@@ -508,6 +513,7 @@ async function renderStats(space = currentStatsSpace) {
     }
 
     let groceryTotal = 0;
+    let groceryProTotal = 0;
     let pricedCount = 0;
     let maxTicket = 0;
     let maxTicketStore = '';
@@ -519,6 +525,7 @@ async function renderStats(space = currentStatsSpace) {
       if (price > 0) {
         pricedCount++;
         groceryTotal += price;
+        if (isProTicket(t)) groceryProTotal += price;
         if (price > maxTicket) {
           maxTicket = price;
           maxTicketStore = (t.store || '').trim();
@@ -556,7 +563,7 @@ async function renderStats(space = currentStatsSpace) {
         <div class="stats-grid">
           <div class="stat-card">
             <span class="stat-num">${formatEuro(groceryTotal)}</span>
-            <span class="stat-lbl">Total sur ${groceryTickets.length} ticket${groceryTickets.length > 1 ? 's' : ''}</span>
+            <span class="stat-lbl">Total sur ${groceryTickets.length} ticket${groceryTickets.length > 1 ? 's' : ''}${groceryProTotal > 0 ? ' • dont ' + formatEuro(groceryProTotal) + ' pro' : ''}</span>
           </div>
           <div class="stat-card">
             <span class="stat-num">${formatEuro(avgPerMonth)}</span>
@@ -596,6 +603,7 @@ async function renderStats(space = currentStatsSpace) {
   }
 
   let totalSpent = 0;
+  let proSpent = 0;
   let activeSpent = 0;
   let pricedCount = 0;
   let activeCount = 0;
@@ -612,6 +620,7 @@ async function renderStats(space = currentStatsSpace) {
     if (price > 0) {
       pricedCount++;
       totalSpent += price;
+      if (isProTicket(t)) proSpent += price;
       if (isUnderWarranty) activeSpent += price;
     }
 
@@ -650,7 +659,7 @@ async function renderStats(space = currentStatsSpace) {
         </div>
         <div class="stat-card">
           <span class="stat-num">${formatEuro(totalSpent)}</span>
-          <span class="stat-lbl">Total suivi (${pricedCount} avec prix)</span>
+          <span class="stat-lbl">Total suivi (${pricedCount} avec prix)${proSpent > 0 ? ' • dont ' + formatEuro(proSpent) + ' pro' : ''}</span>
         </div>
         <div class="stat-card stat-card-wide">
           <span class="stat-num">${formatEuro(activeSpent)}</span>
@@ -706,9 +715,18 @@ function renderTickets() {
       document.getElementById('grocery-month-count').textContent = `${monthTickets.length} ticket${monthTickets.length > 1 ? 's' : ''}`;
       document.getElementById('grocery-month-avg').textContent = `Moy. : ${formatEuro(monthAvg)}`;
 
+      const hasProGrocery = groceryAll.some(isProTicket);
+      const proBar = document.getElementById('pro-filter-bar');
+      if (proBar) proBar.classList.toggle('hidden', !hasProGrocery);
+      if (!hasProGrocery) currentProFilter = 'all';
+
       const baseList = searchTerm ? groceryAll : monthTickets;
       const tickets = baseList
         .filter(t => {
+          const matchPro = currentProFilter === 'all'
+            || (currentProFilter === 'pro' && isProTicket(t))
+            || (currentProFilter === 'perso' && !isProTicket(t));
+          if (!matchPro) return false;
           if (!searchTerm) return true;
           return (t.name || '').toLowerCase().includes(searchTerm)
             || (t.store || '').toLowerCase().includes(searchTerm)
@@ -731,7 +749,10 @@ function renderTickets() {
         const subTitle = (ticket.store && ticket.name && ticket.name !== `Courses — ${ticket.store}`)
           ? `${escapeHTML(ticket.name)} • `
           : '';
-        const pagesPill = pages.length > 1 ? `<div class="ticket-pills"><span class="pages-pill">📑 ${pages.length} pages</span></div>` : '';
+        const gPills = [];
+        if (isProTicket(ticket)) gPills.push('<span class="pro-pill">💼 Pro</span>');
+        if (pages.length > 1) gPills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
+        const pagesPill = gPills.length ? `<div class="ticket-pills">${gPills.join('')}</div>` : '';
 
         const div = document.createElement('div');
         div.className = 'ticket-item grocery';
@@ -756,6 +777,11 @@ function renderTickets() {
 
     updateCategoryFilterOptions(allTickets);
 
+    const hasProWarranty = allTickets.some(isProTicket);
+    const proBarW = document.getElementById('pro-filter-bar');
+    if (proBarW) proBarW.classList.toggle('hidden', !hasProWarranty);
+    if (!hasProWarranty) currentProFilter = 'all';
+
     const warnCount = allTickets.filter(t => t.warranty.status === 'warn').length;
     if (warnCount > 0 && currentFilter !== 'warn') {
       alertBanner.innerHTML = `<span>⚠️ ${warnCount} garantie${warnCount > 1 ? 's' : ''} arrive${warnCount > 1 ? 'nt' : ''} bientôt à échéance</span><span class="alert-cta">Voir →</span>`;
@@ -775,7 +801,10 @@ function renderTickets() {
         const matchCategory = currentCategoryFilter === 'all'
           || (currentCategoryFilter === 'uncategorized' && (!t.category || !CATEGORIES[t.category]))
           || t.category === currentCategoryFilter;
-        return matchText && matchStatus && matchCategory;
+        const matchPro = currentProFilter === 'all'
+          || (currentProFilter === 'pro' && isProTicket(t))
+          || (currentProFilter === 'perso' && !isProTicket(t));
+        return matchText && matchStatus && matchCategory && matchPro;
       })
       .sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
 
@@ -790,6 +819,7 @@ function renderTickets() {
       const isPdf = pages.some(p => p.mediaType === 'pdf');
       const catLabel = getCategoryLabel(ticket.category);
       const pills = [];
+      if (isProTicket(ticket)) pills.push('<span class="pro-pill">💼 Pro</span>');
       if (catLabel) pills.push(`<span class="cat-pill">${escapeHTML(catLabel)}</span>`);
       if (pages.length > 1) pills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
 
@@ -872,12 +902,12 @@ function openModal(ticket, warranty) {
   if (isGrocery) {
     const priceVal = parsePrice(ticket.price);
     document.getElementById('modal-details').textContent =
-      `${ticket.store ? ticket.store + ' — ' : ''}Courses du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${priceVal > 0 ? ' • ' + formatEuro(priceVal) : ''}`;
+      `${isProTicket(ticket) ? '💼 Pro • ' : ''}${ticket.store ? ticket.store + ' — ' : ''}Courses du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${priceVal > 0 ? ' • ' + formatEuro(priceVal) : ''}`;
     reminderGroup.classList.add('hidden');
   } else {
     const catLabel = getCategoryLabel(ticket.category);
     document.getElementById('modal-details').textContent =
-      `${catLabel ? catLabel + ' • ' : ''}${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
+      `${isProTicket(ticket) ? '💼 Pro • ' : ''}${catLabel ? catLabel + ' • ' : ''}${ticket.store ? ticket.store + ' — ' : ''}Acheté le ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')} (Fin garantie : ${warranty.endStr})`;
     if (parseInt(ticket.warrantyYears) === 99 || warranty.status === 'expired') {
       reminderGroup.classList.add('hidden');
     } else {
@@ -994,7 +1024,7 @@ async function exportTicketsCSV(space = currentStatsSpace) {
   let lines = [];
 
   if (isGrocery) {
-    headers = ['Date', 'Magasin', 'Libellé', 'Montant (€)', 'Note', 'Pages'];
+    headers = ['Date', 'Magasin', 'Libellé', 'Montant (€)', 'Pro', 'Note', 'Pages'];
     lines = rows.map(t => {
       const priceVal = parsePrice(t.price);
       const priceStr = priceVal > 0 ? priceVal.toFixed(2).replace('.', ',') : '';
@@ -1003,12 +1033,13 @@ async function exportTicketsCSV(space = currentStatsSpace) {
         t.store || '',
         t.name || '',
         priceStr,
+        isProTicket(t) ? 'Oui' : 'Non',
         t.notes || '',
         getTicketPages(t).length
       ].map(escapeCSV).join(';');
     });
   } else {
-    headers = ['Nom', 'Magasin', 'Catégorie', "Date d'achat", 'Garantie (ans)', 'Fin garantie', 'Statut', 'Prix (€)', 'Note / N° de série', 'Pages'];
+    headers = ['Nom', 'Magasin', 'Catégorie', "Date d'achat", 'Garantie (ans)', 'Fin garantie', 'Statut', 'Prix (€)', 'Pro', 'Note / N° de série', 'Pages'];
     lines = rows.map(t => {
       const years = parseInt(t.warrantyYears, 10) || 2;
       const w = getWarrantyStatus(t.purchaseDate, years);
@@ -1024,6 +1055,7 @@ async function exportTicketsCSV(space = currentStatsSpace) {
         w.endStr,
         statusTxt,
         priceStr,
+        isProTicket(t) ? 'Oui' : 'Non',
         t.notes || '',
         getTicketPages(t).length
       ].map(escapeCSV).join(';');
@@ -1562,6 +1594,7 @@ function resetFormState() {
   syncFormUIForSpace(currentSpace);
 
   document.getElementById('category').value = '';
+  document.getElementById('is-pro').checked = false;
   document.getElementById('form-title').textContent = isGrocery
     ? 'Nouveau ticket de courses'
     : 'Nouveau ticket de garantie';
@@ -2046,6 +2079,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       category: isGrocery ? '' : document.getElementById('category').value,
       purchaseDate: purchaseDateVal,
       warrantyYears: isGrocery ? '0' : document.getElementById('warranty-years').value,
+      isPro: document.getElementById('is-pro').checked,
       price: document.getElementById('price').value,
       notes: document.getElementById('notes').value.trim(),
       mediaType: serializedPages[0].mediaType,
@@ -2198,6 +2232,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('warranty-years').value = currentTicket.warrantyYears || '2';
     document.getElementById('price').value = currentTicket.price || '';
     document.getElementById('notes').value = currentTicket.notes || '';
+    document.getElementById('is-pro').checked = isProTicket(currentTicket);
 
     formPages = getTicketPages(currentTicket).map(p => ({
       mediaType: p.mediaType,
@@ -2235,6 +2270,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentCategoryFilter = e.target.value;
     renderTickets();
   };
+
+  document.querySelectorAll('.pro-filter-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.pro-filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentProFilter = btn.dataset.proFilter;
+      renderTickets();
+    };
+  });
 
   document.getElementById('expiry-alert-banner').onclick = () => {
     document.querySelectorAll('.filter-btn').forEach(b => {

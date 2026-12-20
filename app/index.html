@@ -181,6 +181,11 @@
         </label>
       </div>
 
+      <label class="checkbox-row pro-checkbox-row">
+        <input type="checkbox" id="is-pro">
+        💼 Ticket professionnel (dépense pro)
+      </label>
+
       <div class="form-buttons">
         <button type="submit" class="btn-primary">Enregistrer</button>
         <button type="button" id="btn-cancel" class="btn-secondary">Annuler</button>
@@ -211,6 +216,12 @@
 
     <!-- Recherche et filtres -->
     <input type="search" id="search" placeholder="🔍 Rechercher un objet, magasin ou n° de série...">
+
+    <div id="pro-filter-bar" class="pro-filter-bar hidden" role="group" aria-label="Filtrer perso ou pro">
+      <button type="button" class="pro-filter-btn active" data-pro-filter="all">Tous</button>
+      <button type="button" class="pro-filter-btn" data-pro-filter="perso">Perso</button>
+      <button type="button" class="pro-filter-btn" data-pro-filter="pro">💼 Pro</button>
+    </div>
 
     <div id="warranty-filters" class="filters-panel">
       <div class="filters" role="group" aria-label="Filtrer les tickets par état">
