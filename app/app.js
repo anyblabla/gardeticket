@@ -1893,20 +1893,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isHidden = headerMenu.classList.toggle('hidden');
     btnMenu.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
   };
+  // Sélecteur de thème par pastilles de couleur
+  const btnTheme = document.getElementById('btn-theme');
+  const themePicker = document.getElementById('theme-picker');
+  const closeThemePicker = () => {
+    themePicker.classList.add('hidden');
+    btnTheme.setAttribute('aria-expanded', 'false');
+  };
+
   document.addEventListener('click', (ev) => {
     if (!headerMenu.classList.contains('hidden') && !ev.target.closest('.header-menu-wrap')) {
       closeHeaderMenu();
     }
+    if (!themePicker.classList.contains('hidden') && !ev.target.closest('#theme-picker') && !ev.target.closest('#btn-theme')) {
+      closeThemePicker();
+    }
   });
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !headerMenu.classList.contains('hidden')) {
-      closeHeaderMenu();
+    if (ev.key === 'Escape') {
+      if (!headerMenu.classList.contains('hidden')) closeHeaderMenu();
+      if (!themePicker.classList.contains('hidden')) closeThemePicker();
     }
   });
 
-  // Sélecteur de thème par pastilles de couleur
-  const btnTheme = document.getElementById('btn-theme');
-  const themePicker = document.getElementById('theme-picker');
   btnTheme.onclick = () => {
     closeHeaderMenu();
     const isHidden = themePicker.classList.toggle('hidden');
@@ -1915,6 +1924,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.theme-swatch').forEach(btn => {
     btn.onclick = () => {
       applyColorTheme(btn.dataset.theme);
+      closeThemePicker();
     };
   });
 
