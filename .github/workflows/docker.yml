@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - dev
 
 permissions:
   contents: read
@@ -15,6 +16,15 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+
+      - name: Définir le tag Docker selon la branche
+        id: docker_tag
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Configurer QEMU (multi-architecture)
         uses: docker/setup-qemu-action@v3
@@ -43,5 +53,5 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/anyblabla/gardeticket:latest
-            gitea.blablalinux.be/blablalinux/gardeticket:latest
+            ghcr.io/anyblabla/gardeticket:${{ steps.docker_tag.outputs.tag }}
+            gitea.blablalinux.be/blablalinux/gardeticket:${{ steps.docker_tag.outputs.tag }}
