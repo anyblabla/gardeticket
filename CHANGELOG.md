@@ -10,7 +10,7 @@
 
 ### Modifié
 - **Onglets mobile** : passage à une grille 3 colonnes compacte adaptée aux écrans `375 px` / `440 px` sans débordement horizontal.
-- Incrémentation du cache Service Worker (`gardeticket-v43`).
+- Incrémentation du cache Service Worker (`gardeticket-v44`).
 
 ## [2.18] - 2026-12-22
 

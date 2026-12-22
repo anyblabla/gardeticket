@@ -7,13 +7,13 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 > - 🇫🇷 **Français :** [wiki.blablalinux.be/fr/gardeticket](https://wiki.blablalinux.be/fr/gardeticket)
 > - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
 
-- 🗂️ Deux espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés) et **🛒 Courses** (tickets de supermarché avec calcul du budget mensuel et nettoyage des tickets de plus de 3 mois)
+- 🗂️ Trois espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés), **🛒 Courses** (tickets de supermarché avec budget mensuel et nettoyage +3 mois) et **⛽ Carburant** (pleins avec type de carburant, litres/kWh, prix unitaire, compteur km, calcul automatique et budget mensuel)
 - 📑 **Tickets multi-pages** : jusqu'à 6 photos ou factures PDF par achat (recadrage et rotation par page, navigation plein écran et partage groupé)
 - 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
 - 📄 **Export PDF récapitulatif SAV** (`📄 Dossier PDF`) : génération 100 % locale d'un dossier A4 aux couleurs du thème avec les infos de garantie, le numéro de série et tous les justificatifs
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
 - 💼 **Tickets professionnels** : case à cocher dédiée (garanties et courses), badge *Pro*, filtre dynamique *Tous / Perso / Pro*, sous-total pro dans les stats et colonne *Pro* dans l'export CSV
-- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin) et **export CSV**
+- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses / Carburant : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin) et **export CSV**
 - ☰ En-tête compact sur mobile (*Stats* + *Menu* regroupant l'aide, les thèmes, les nouveautés et la feuille de route)
 - 💾 Suivi intelligent des sauvegardes (compteur de modifications et rappel doux), export local (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons
 - 🎨 8 thèmes de couleurs, mode clair/sombre automatique
