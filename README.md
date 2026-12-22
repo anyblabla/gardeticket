@@ -1,22 +1,22 @@
 # 🧾 GardeTicket
 
-Application web (PWA) pour garder ses garanties et ses tickets de courses.
+Application web (PWA) pour garder ses garanties, ses tickets de courses et ses pleins carburant.
 Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donnée n'est envoyée à un serveur.
 
 > 📚 **Documentation complète :**
 > - 🇫🇷 **Français :** [wiki.blablalinux.be/fr/gardeticket](https://wiki.blablalinux.be/fr/gardeticket)
 > - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
 
-- 🗂️ Trois espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés), **🛒 Courses** (tickets de supermarché avec budget mensuel et nettoyage +3 mois) et **⛽ Carburant** (pleins avec type de carburant, litres/kWh, prix unitaire, compteur km, calcul automatique et budget mensuel)
+- 🗂️ Trois espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés), **🛒 Courses** (tickets de supermarché avec budget mensuel et nettoyage +3 mois) et **⛽ Carburant** (pleins avec type de carburant, litres/kWh, prix unitaire à 3 décimales, compteur km, calcul automatique à la pompe, consommation L/100 km, budget mensuel et nettoyage +3 mois)
 - 📑 **Tickets multi-pages** : jusqu'à 6 photos ou factures PDF par achat (recadrage et rotation par page, navigation plein écran et partage groupé)
 - 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
 - 📄 **Export PDF récapitulatif SAV** (`📄 Dossier PDF`) : génération 100 % locale d'un dossier A4 aux couleurs du thème avec les infos de garantie, le numéro de série et tous les justificatifs
 - 🔔 Alerte avant expiration de la garantie et rappel agenda (`.ics`)
-- 💼 **Tickets professionnels** : case à cocher dédiée (garanties et courses), badge *Pro*, filtre dynamique *Tous / Perso / Pro*, sous-total pro dans les stats et colonne *Pro* dans l'export CSV
-- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses / Carburant : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin) et **export CSV**
+- 💼 **Tickets professionnels** : case à cocher dédiée (garanties, courses et carburant), badge *Pro*, filtre dynamique *Tous / Perso / Pro*, sous-total pro dans les stats et colonne *Pro* dans l'export CSV
+- 📊 Statistiques des achats détaillées (onglets dédiés Garanties / Courses / Carburant : montant total, valeur sous garantie, moyenne mensuelle, panier moyen, plus gros ticket, répartition par année, catégorie et magasin/station) et **export CSV**
 - ☰ En-tête compact sur mobile (*Stats* + *Menu* regroupant l'aide, les thèmes, les nouveautés et la feuille de route)
 - 💾 Suivi intelligent des sauvegardes (compteur de modifications et rappel doux), export local (`.json`), envoi vers le cloud (`.txt`) et restauration sans doublons
-- 🎨 8 thèmes de couleurs, mode clair/sombre automatique
+- 🎨 8 thèmes de couleurs, mode clair/sombre automatique et favicon SVG plein cadre
 - 📴 Fonctionne hors connexion (service worker)
 
 Application statique : HTML, CSS et JavaScript, sans dépendance ni build.
@@ -30,7 +30,7 @@ Application statique : HTML, CSS et JavaScript, sans dépendance ni build.
 ## Structure du dépôt
 
 ```text
-app/                fichiers publiés (index.html, aide.html, app.js, theme-init.js, style.css, sw.js, manifest.json, icônes)
+app/                fichiers publiés (index.html, aide.html, app.js, theme-init.js, style.css, sw.js, manifest.json, favicon.svg, icônes)
 deploy/             install.sh, gabarits nginx (proxied / standalone / docker), config NPM, page 403 « mobile uniquement »
 Dockerfile          image Docker basée sur nginx:alpine
 docker-compose.yml  déploiement prêt à l'emploi via ghcr.io
@@ -40,7 +40,7 @@ docker-compose.yml  déploiement prêt à l'emploi via ghcr.io
 
 ### 1. Avec Docker / Docker Compose (recommandé pour auto-hébergeurs)
 
-L'image multi-architecture (`linux/amd64` et `linux/arm64`) est publiée automatiquement sur GitHub Container Registry (`ghcr.io/anyblabla/gardeticket:latest`) et sur mon Gitea (`gitea.blablalinux.be/blablalinux/gardeticket:latest`). Une image de test **`:dev`** est également générée à chaque push sur la branche `dev`.
+L'image multi-architecture (`linux/amd64` et `linux/arm64`) est publiée automatiquement sur GitHub Container Registry (`ghcr.io/anyblabla/gardeticket:latest`) et sur mon Gitea (`gitea.blablalinux.be/blablalinux/gardeticket:latest`).
 
 ```bash
 mkdir -p gardeticket && cd gardeticket
@@ -53,7 +53,7 @@ services:
     ports:
       - "8080:80"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- [http://127.0.0.1/](http://127.0.0.1/) > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -61,6 +61,14 @@ services:
 YAML
 docker compose up -d
 ```
+
+#### 🏷️ Tags Docker disponibles
+
+- `:latest` — Dernière version stable recommandée (branche `main`).
+- `:2.19` (ou `:v2.19`) — Version précise, idéale pour figer son installation et éviter les mises à jour automatiques.
+- `:dev` — Version de développement (branche `dev`). Elle contient les nouveautés en cours de test et peut être instable : à réserver aux tests, pas à un usage quotidien.
+
+Pour tester la branche `dev` dans ton `docker-compose.yml`, remplace simplement `:latest` par `:dev` (en gardant le mapping `"8080:80"`).
 
 > ℹ️ Même hébergée via Docker, l'application reste **100 % côté client** : aucun volume n'est nécessaire (en monter un bloquerait d'ailleurs les mises à jour automatiques de l'image), les tickets restent stockés dans le navigateur de chaque téléphone. Place le conteneur derrière un reverse proxy en **HTTPS** (voir les réglages NPM ci-dessous) pour activer la PWA et l'appareil photo.
 
@@ -88,7 +96,7 @@ Depuis GitHub :
 
 ```bash
 sudo apt-get install -y git
-git clone [https://github.com/anyblabla/gardeticket.git](https://github.com/anyblabla/gardeticket.git)
+git clone https://github.com/anyblabla/gardeticket.git
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -97,7 +105,7 @@ Ou depuis le miroir Gitea :
 
 ```bash
 sudo apt-get install -y git
-git clone [https://gitea.blablalinux.be/blablalinux/gardeticket.git](https://gitea.blablalinux.be/blablalinux/gardeticket.git)
+git clone https://gitea.blablalinux.be/blablalinux/gardeticket.git
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -159,7 +167,7 @@ sudo bash deploy/install.sh --update
 ```
 
 > ⚠️ Le service worker met les fichiers en cache hors ligne. À chaque modification des fichiers de `app/`,
-> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v36`), sinon les téléphones garderont l'ancienne version.
+> incrémente `CACHE_NAME` dans `app/sw.js` (ex. `gardeticket-v47`), sinon les téléphones garderont l'ancienne version.
 
 ## Points importants
 
