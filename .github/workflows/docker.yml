@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - dev
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
@@ -17,14 +19,31 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
 
-      - name: Définir le tag Docker selon la branche
-        id: docker_tag
+      - name: Définir les tags Docker (branche ou version)
+        id: docker_tags
         run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "tag=latest" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
-          fi
+          GHCR="ghcr.io/anyblabla/gardeticket"
+          GITEA="gitea.blablalinux.be/blablalinux/gardeticket"
+          {
+            echo "tags<<TAGS_EOF"
+            if [ "${{ github.ref_type }}" = "tag" ]; then
+              RAW_TAG="${{ github.ref_name }}"
+              CLEAN_TAG="${RAW_TAG#v}"
+              echo "${GHCR}:${CLEAN_TAG}"
+              echo "${GITEA}:${CLEAN_TAG}"
+              if [ "$CLEAN_TAG" != "$RAW_TAG" ]; then
+                echo "${GHCR}:${RAW_TAG}"
+                echo "${GITEA}:${RAW_TAG}"
+              fi
+            elif [ "${{ github.ref_name }}" = "main" ]; then
+              echo "${GHCR}:latest"
+              echo "${GITEA}:latest"
+            else
+              echo "${GHCR}:${{ github.ref_name }}"
+              echo "${GITEA}:${{ github.ref_name }}"
+            fi
+            echo "TAGS_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Configurer QEMU (multi-architecture)
         uses: docker/setup-qemu-action@v4
@@ -52,6 +71,4 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ghcr.io/anyblabla/gardeticket:${{ steps.docker_tag.outputs.tag }}
-            gitea.blablalinux.be/blablalinux/gardeticket:${{ steps.docker_tag.outputs.tag }}
+          tags: ${{ steps.docker_tags.outputs.tags }}
