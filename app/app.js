@@ -30,6 +30,37 @@ const FUEL_TYPES = {
 function getFuelTypeLabel(key) {
   return FUEL_TYPES[key] || FUEL_TYPES.sp95_e10;
 }
+function computeFuelConsumptionMap(fuelTickets) {
+  const map = new Map();
+  // Trier par date puis kilométrage croissant
+  const sorted = [...fuelTickets]
+    .filter(t => t.odometer && Number(t.odometer) > 0 && parseNumber(t.liters) > 0)
+    .sort((a, b) => {
+      const da = new Date(a.purchaseDate).getTime() || 0;
+      const db = new Date(b.purchaseDate).getTime() || 0;
+      if (da !== db) return da - db;
+      return Number(a.odometer) - Number(b.odometer);
+    });
+
+  // Regrouper par famille (thermique vs électrique) pour ne pas mélanger L et kWh
+  const prevByKind = { ice: null, ev: null };
+  sorted.forEach(t => {
+    const kind = t.fuelType === 'ev' ? 'ev' : 'ice';
+    const prev = prevByKind[kind];
+    const currOdo = Number(t.odometer);
+    const currLiters = parseNumber(t.liters);
+    if (prev) {
+      const dist = currOdo - Number(prev.odometer);
+      if (dist > 0 && dist < 5000) {
+        const per100 = (currLiters / dist) * 100;
+        map.set(t.id, { dist, per100, unit: kind === 'ev' ? 'kWh' : 'L', liters: currLiters });
+      }
+    }
+    prevByKind[kind] = t;
+  });
+  return map;
+}
+
 function getFuelUnit(key) {
   return key === 'ev' ? 'kWh' : 'L';
 }
@@ -601,6 +632,12 @@ async function renderStats(space = currentStatsSpace) {
     const storeEntries = Object.entries(byStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
     const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (fuelTotal > 0 ? d.total : d.count)), 1);
 
+    const consMap = computeFuelConsumptionMap(fuelTickets);
+    const iceEntries = [...consMap.values()].filter(v => v.unit === 'L');
+    const iceDist = iceEntries.reduce((acc, v) => acc + v.dist, 0);
+    const iceLiters = iceEntries.reduce((acc, v) => acc + v.liters, 0);
+    const avgConsumption = iceDist > 0 ? (iceLiters / iceDist) * 100 : 0;
+
     const volTxt = evKwh > 0 && totalLiters === 0
       ? `${formatNumber(evKwh, 1)} kWh`
       : `${formatNumber(totalLiters, 1)} L${evKwh > 0 ? ' + ' + formatNumber(evKwh, 1) + ' kWh' : ''}`;
@@ -625,6 +662,11 @@ async function renderStats(space = currentStatsSpace) {
             <span class="stat-num">${avgPricePerLiter > 0 ? formatNumber(avgPricePerLiter, 3) + ' €/L' : '—'}</span>
             <span class="stat-lbl">Prix moyen pondéré / L</span>
           </div>
+          ${avgConsumption > 0 ? `
+          <div class="stat-card stat-card-wide">
+            <span class="stat-num">📉 ${formatNumber(avgConsumption, 2)} L/100 km</span>
+            <span class="stat-lbl">Consommation moyenne estimée sur ${iceDist.toLocaleString('fr-BE')} km (${iceEntries.length} intervalle${iceEntries.length > 1 ? 's' : ''})</span>
+          </div>` : ''}
         </div>
       </div>
 
@@ -883,20 +925,25 @@ function renderTickets() {
         return;
       }
 
+      const consMap = computeFuelConsumptionMap(fuelAll);
+
       tickets.forEach(ticket => {
         const pages = getTicketPages(ticket);
         const priceVal = parsePrice(ticket.price);
         const litersVal = parseNumber(ticket.liters);
         const pplVal = parseNumber(ticket.pricePerLiter);
         const unit = getFuelUnit(ticket.fuelType);
+        const cons = consMap.get(ticket.id);
         const titleText = (ticket.store || '').trim() || ticket.name;
         const detailsParts = [new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')];
         if (litersVal > 0) detailsParts.push(`${formatNumber(litersVal, 2)} ${unit}`);
         if (pplVal > 0) detailsParts.push(`${formatNumber(pplVal, 3)} €/${unit}`);
         if (ticket.odometer) detailsParts.push(`${Number(ticket.odometer).toLocaleString('fr-BE')} km`);
+        if (cons) detailsParts.push(`+${cons.dist.toLocaleString('fr-BE')} km`);
         if (ticket.notes) detailsParts.push(ticket.notes);
 
         const pills = [`<span class="fuel-pill">⛽ ${escapeHTML(getFuelTypeLabel(ticket.fuelType))}</span>`];
+        if (cons) pills.push(`<span class="cat-pill">📉 ${formatNumber(cons.per100, 2)} ${cons.unit}/100</span>`);
         if (isProTicket(ticket)) pills.push('<span class="pro-pill">💼 Pro</span>');
         if (pages.length > 1) pills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
 
