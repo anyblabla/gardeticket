@@ -8,12 +8,12 @@
   <script src="theme-init.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.18">
+  <link rel="stylesheet" href="style.css?v=2.19">
 </head>
 <body>
   <header>
     <h1>🧾 GardeTicket</h1>
-    <p>Tes garanties et tickets de courses, stockés uniquement sur ton téléphone.</p>
+    <p>Tes garanties, tickets de courses et pleins, stockés uniquement sur ton téléphone.</p>
     <div class="header-links">
       <button type="button" id="btn-stats" class="btn-help">📊 Stats</button>
       <div class="header-menu-wrap">
@@ -44,10 +44,20 @@
   </div>
 
   <main>
-    <!-- Basculeur d'espace : Garanties vs Courses -->
+    <!-- Basculeur d'espace : Garanties / Courses / Carburant -->
     <nav class="space-tabs" role="tablist" aria-label="Choisir l'espace">
-      <button type="button" id="tab-warranty" class="space-tab active" role="tab" aria-selected="true" data-space="warranty">🛡️ Garanties</button>
-      <button type="button" id="tab-grocery" class="space-tab" role="tab" aria-selected="false" data-space="grocery">🛒 Courses</button>
+      <button type="button" id="tab-warranty" class="space-tab active" role="tab" aria-selected="true" data-space="warranty">
+        <span class="space-tab-icon" aria-hidden="true">🛡️</span>
+        <span>Garanties</span>
+      </button>
+      <button type="button" id="tab-grocery" class="space-tab" role="tab" aria-selected="false" data-space="grocery">
+        <span class="space-tab-icon" aria-hidden="true">🛒</span>
+        <span>Courses</span>
+      </button>
+      <button type="button" id="tab-fuel" class="space-tab" role="tab" aria-selected="false" data-space="fuel">
+        <span class="space-tab-icon" aria-hidden="true">⛽</span>
+        <span>Carburant</span>
+      </button>
     </nav>
 
     <!-- Actions principales -->
@@ -151,6 +161,40 @@
         </div>
       </div>
 
+      <!-- Champs spécifiques Carburant (affichés uniquement dans l'espace Carburant) -->
+      <div id="fuel-fields" class="fuel-fields hidden">
+        <div class="row">
+          <label>
+            Carburant
+            <select id="fuel-type">
+              <option value="sp95_e10">SP95-E10</option>
+              <option value="sp98">SP98</option>
+              <option value="diesel">Diesel (B7)</option>
+              <option value="lpg">GPL</option>
+              <option value="e85">E85</option>
+              <option value="ev">Électrique (kWh)</option>
+            </select>
+          </label>
+
+          <label>
+            Compteur (km)
+            <input type="number" id="fuel-odometer" inputmode="numeric" min="0" step="1" placeholder="Ex : 124580">
+          </label>
+        </div>
+
+        <div class="row">
+          <label>
+            <span id="label-fuel-liters">Litres (L)</span>
+            <input type="number" id="fuel-liters" inputmode="decimal" min="0" step="0.01" placeholder="Ex : 40.00">
+          </label>
+
+          <label>
+            <span id="label-fuel-price-liter">Prix / L (€)</span>
+            <input type="number" id="fuel-price-liter" inputmode="decimal" min="0" step="0.001" placeholder="Ex : 1.719">
+          </label>
+        </div>
+      </div>
+
       <div class="row">
         <label>
           <span id="label-date">Date d'achat *</span>
@@ -172,7 +216,7 @@
       <div class="row">
         <label>
           <span id="label-price">Prix (optionnel)</span>
-          <input type="number" id="price" step="0.01" placeholder="Ex : 299.99">
+          <input type="number" id="price" inputmode="decimal" step="0.01" placeholder="Ex : 299.99">
         </label>
 
         <label>
@@ -192,16 +236,16 @@
       </div>
     </form>
 
-    <!-- Carte budget mensuel (visible uniquement dans l'espace Courses) -->
-    <section id="grocery-budget-card" class="card budget-card hidden" aria-label="Budget courses du mois">
+    <!-- Carte budget mensuel (visible dans Courses et Carburant) -->
+    <section id="grocery-budget-card" class="card budget-card hidden" aria-label="Budget du mois">
       <div class="month-nav">
         <button type="button" id="btn-prev-month" class="btn-month" aria-label="Mois précédent">◀</button>
-        <strong id="grocery-month-label">Novembre 2026</strong>
+        <strong id="grocery-month-label">Décembre 2026</strong>
         <button type="button" id="btn-next-month" class="btn-month" aria-label="Mois suivant">▶</button>
       </div>
       <div class="budget-summary">
         <div class="budget-main">
-          <span class="budget-lbl">Total courses du mois</span>
+          <span id="budget-title-lbl" class="budget-lbl">Total courses du mois</span>
           <span id="grocery-month-total" class="budget-amount">0,00 €</span>
         </div>
         <div class="budget-meta">
@@ -256,7 +300,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p id="footer-backup-status">💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.18</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.19</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -334,6 +378,7 @@
       <div class="stats-tabs" role="tablist" aria-label="Catégorie de statistiques">
         <button type="button" id="stats-tab-warranty" class="stats-tab active" role="tab" aria-selected="true" data-space="warranty">🛡️ Garanties</button>
         <button type="button" id="stats-tab-grocery" class="stats-tab" role="tab" aria-selected="false" data-space="grocery">🛒 Courses</button>
+        <button type="button" id="stats-tab-fuel" class="stats-tab" role="tab" aria-selected="false" data-space="fuel">⛽ Carburant</button>
       </div>
       <div id="stats-content"></div>
       <div class="modal-buttons">
@@ -346,104 +391,68 @@
   <!-- Modale des nouveautés de la version actuelle -->
   <dialog id="modal-changelog">
     <div class="modal-content">
-      <h3>✨ Nouveautés — Version 2.18</h3>
+      <h3>✨ Nouveautés — Version 2.19</h3>
       <p>Voici ce qu'apporte la version actuelle de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
-          <strong>🛒 Icône uniforme dans l'espace Courses</strong>
-          <span>Tous les tickets de courses affichent désormais systématiquement l'icône <em>🛒</em>, qu'il s'agisse d'une photo, d'un PNG ou d'un PDF.</span>
+          <strong>⛽ Nouvel espace « Carburant »</strong>
+          <span>Enregistre tes pleins séparément des garanties et des courses : type de carburant (SP95-E10, SP98, Diesel, GPL, E85, Électrique kWh), litres, prix unitaire (3 décimales) et kilométrage au compteur.</span>
         </li>
         <li>
-          <strong>🎨 Bordures des courses assorties au thème</strong>
-          <span>La bordure gauche de la carte <em>Budget du mois</em> et des tickets de courses suit maintenant la couleur principale du thème actif.</span>
+          <strong>🧮 Calcul automatique à la pompe</strong>
+          <span>Dès que 2 valeurs parmi <em>Montant total</em>, <em>Litres</em> et <em>Prix / L</em> sont renseignées, la 3e est calculée automatiquement.</span>
+        </li>
+        <li>
+          <strong>📊 Statistiques &amp; Export CSV carburant</strong>
+          <span>Onglet dédié <em>⛽ Carburant</em> dans <em>Stats</em> (total dépensé, volume, prix moyen au litre, moyenne mensuelle, répartition par mois et par station) et export CSV complet.</span>
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.17, v2.16, v2.15, v2.14, v2.13, v2.12, v2.11, v2.10, v2.9, v2.8, v2.7, v2.6, v2.4, v2.3, v2.2 et v2.1)</summary>
+        <summary>Versions précédentes (v2.18 à v2.1)</summary>
         <ul class="roadmap-list">
           <li>
-            <strong>☰ En-tête allégé (Stats + Menu) (v2.17)</strong>
-            <span>Les boutons secondaires (<em>Mode d'emploi</em>, <em>Thème</em>, <em>Nouveautés</em> et <em>À venir</em>) sont regroupés dans un menu déroulant pour libérer de la place sur mobile. La palette de couleurs se referme automatiquement après ton choix.</span>
+            <strong>🛒 Icône uniforme et bordures assorties (v2.18)</strong>
+            <span>Tous les tickets de courses affichent l'icône <em>🛒</em> et suivent la couleur principale du thème actif.</span>
           </li>
           <li>
-            <strong>💼 Tickets professionnels (v2.17)</strong>
-            <span>Coche l'option <em>Ticket professionnel</em> dans le formulaire (garanties ou courses) : badge <em>💼 Pro</em>, filtre dynamique <em>Tous / Perso / Pro</em>, sous-total pro dans les <em>Stats</em> et colonne <em>Pro</em> (Oui / Non) dans l'export CSV.</span>
+            <strong>☰ En-tête allégé &amp; 💼 Tickets professionnels (v2.17)</strong>
+            <span>Menu déroulant <em>☰ Menu</em>, fermeture auto de la palette, badge <em>💼 Pro</em>, filtre <em>Tous / Perso / Pro</em>, sous-total pro dans les <em>Stats</em> et colonne <em>Pro</em> dans l'export CSV.</span>
           </li>
           <li>
-            <strong>⏰ Délai de rappel agenda personnalisable (v2.16)</strong>
-            <span>Choisis directement 15, 30 ou 60 jours avant l'échéance à côté du bouton <em>🔔 Rappel agenda</em>. Ton choix est mémorisé automatiquement.</span>
-          </li>
-          <li>
-            <strong>📊 Export CSV des dépenses (v2.16)</strong>
-            <span>Depuis la fenêtre <em>Stats</em>, exporte tes garanties ou tes tickets de courses au format tableur (<code>.csv</code> UTF-8, séparateur point-virgule) compatible Excel et LibreOffice Calc.</span>
+            <strong>⏰ Rappel personnalisable &amp; Export CSV (v2.16)</strong>
+            <span>Choix 15, 30 ou 60 jours avant fin de garantie et export CSV des dépenses.</span>
           </li>
           <li>
             <strong>🔤 Noms de fichiers exportés avec accents lisibles (v2.15)</strong>
-            <span>Les caractères accentués dans le titre d'un ticket (par exemple « Décapeur thermique ») sont désormais convertis proprement sans accent (<code>dossier-decapeur_thermique.pdf</code>) au lieu d'être remplacés par un tiret bas.</span>
+            <span>Conversion propre des accents dans les exports PDF, rappels <code>.ics</code> et partages.</span>
           </li>
           <li>
-            <strong>📄 Export PDF récapitulatif prêt pour le SAV (v2.14)</strong>
-            <span>Génère en un clic un dossier PDF A4 complet (100 % local, même hors ligne) contenant les informations de garantie, le numéro de série et toutes les photos du ticket.</span>
+            <strong>📄 Export PDF récapitulatif SAV (v2.14)</strong>
+            <span>Dossier PDF A4 complet généré 100 % localement.</span>
           </li>
           <li>
-            <strong>📑 Tickets multi-pages jusqu'à 6 pages par achat (v2.13)</strong>
-            <span>Associe plusieurs photos ou factures PDF à un même ticket (par exemple ticket de caisse + certificat d'extension de garantie), feuillette-les en plein écran et partage toutes les pages en un seul envoi.</span>
+            <strong>📑 Tickets multi-pages jusqu'à 6 pages (v2.13)</strong>
+            <span>Plusieurs photos ou PDF par achat avec recadrage indépendant et partage groupé.</span>
           </li>
           <li>
-            <strong>🗂️ Catégories de garanties, filtres combinés et alignement mobile (v2.12)</strong>
-            <span>Classe chaque garantie par catégorie, combine recherche, statut et catégorie avec compteurs dynamiques, et profite d'un affichage mobile aligné bord à bord sans défilement horizontal.</span>
+            <strong>🗂️ Catégories de garanties &amp; filtres combinés (v2.12)</strong>
+            <span>Classement par catégorie avec compteurs dynamiques et stats par catégorie.</span>
           </li>
           <li>
-            <strong>📊 Statistiques des courses enrichies et onglets dédiés (v2.11)</strong>
-            <span>La fenêtre <em>Stats</em> s'ouvre directement sur l'espace actif (<em>🛡️ Garanties</em> ou <em>🛒 Courses</em>) et affiche pour les courses la moyenne mensuelle, le panier moyen, le plus gros ticket ainsi que le détail des dépenses mois par mois et par magasin.</span>
+            <strong>📊 Statistiques courses &amp; onglets dédiés (v2.11)</strong>
+            <span>Moyenne mensuelle, panier moyen, plus gros ticket et évolution mois par mois.</span>
           </li>
           <li>
-            <strong>🔔 Compteur et rappel de sauvegarde intelligent (v2.10)</strong>
-            <span>Une pastille chiffrée sur <em>💾 Sauvegarder</em> et <em>🌐 Vers le cloud</em> t'indique combien de tickets ont été ajoutés ou modifiés depuis ton dernier export, avec la date affichée en bas de page et un bandeau de rappel doux après 5 modifications ou 30 jours.</span>
+            <strong>🔔 Compteur et rappel de sauvegarde (v2.10)</strong>
+            <span>Pastilles chiffrées et rappel doux après 5 modifications ou 30 jours.</span>
           </li>
           <li>
-            <strong>🛒 Nouvel espace « Courses » séparé (v2.9)</strong>
-            <span>Bascule entre <em>🛡️ Garanties</em> et <em>🛒 Courses</em> en haut de l'écran : tes tickets de supermarché sont isolés de tes appareils garantis, avec calcul automatique du budget courses par mois et nettoyage des tickets de plus de 3 mois.</span>
+            <strong>🛒 Espace Courses &amp; Scanner N&amp;B par défaut (v2.9)</strong>
+            <span>Budget mensuel dédié et nettoyage des tickets de plus de 3 mois.</span>
           </li>
           <li>
-            <strong>🖨️ Recadrage auto et Scanner N&amp;B par défaut (v2.9)</strong>
-            <span>Activés automatiquement sur tous tes nouveaux tickets (garanties et courses) pour des scans nets et légers, avec possibilité de décocher à tout moment.</span>
-          </li>
-          <li>
-            <strong>✨ Interface épurée et transitions douces (v2.9)</strong>
-            <span>En-tête simplifié pour aller à l'essentiel, voyant de mise à jour plus visible et micro-animations fluides à l'ouverture des menus et fenêtres.</span>
-          </li>
-          <li>
-            <strong>📊 Statistiques des achats (v2.8)</strong>
-            <span>Appuie sur le bouton <em>Stats</em> dans l'en-tête pour voir le nombre de tickets, le montant total suivi, la valeur encore sous garantie ainsi que la répartition par année et par magasin.</span>
-          </li>
-          <li>
-            <strong>📚 Accès direct au Wiki et au code source (v2.7)</strong>
-            <span>Ajout des liens vers la documentation d'auto-hébergement et le code source libre dans le mode d'emploi.</span>
-          </li>
-          <li>
-            <strong>🌐 Nouveau bouton « Vers le cloud » (v2.6)</strong>
-            <span>En plus du bouton <em>Sauvegarder</em> (téléchargement direct en <code>.json</code> sur ton téléphone), le bouton <em>Vers le cloud</em> ouvre le menu de partage de ton téléphone pour déposer ta sauvegarde où tu le souhaites (Nextcloud, Drive, Proton…), avec restauration compatible <code>.json</code> et <code>.txt</code>.</span>
-          </li>
-          <li>
-            <strong>🔔 Rappels avant expiration de garantie (v2.4)</strong>
-            <span>Bandeau d'alerte automatique dès qu'une garantie arrive à moins de 90 jours de l'échéance, et bouton <em>Rappel agenda</em> sur chaque fiche pour créer un événement calendrier 30 jours avant la fin (100 % local, sans serveur).</span>
-          </li>
-          <li>
-            <strong>🎨 Thèmes de couleurs personnalisables (v2.3)</strong>
-            <span>Appuie sur le bouton <em>Thème</em> dans l'en-tête pour choisir ta couleur principale parmi 8 teintes tout en conservant le mode clair ou sombre de ton téléphone.</span>
-          </li>
-          <li>
-            <strong>🔄 Mise à jour automatique intelligente (v2.2)</strong>
-            <span>Actualisation automatique du cache dès qu'une nouvelle version est publiée, avec bandeau non intrusif si une saisie est en cours.</span>
-          </li>
-          <li>
-            <strong>✨ Notes de version et feuille de route (v2.2)</strong>
-            <span>Ajout des boutons <em>Nouveautés</em> et <em>À venir</em> pour suivre les évolutions de l'application.</span>
-          </li>
-          <li>
-            <strong>🖨️ Scanner N&amp;B, PDF et restauration sans doublons (v2.1)</strong>
-            <span>Filtre noir et blanc contrasté, recadrage manuel, factures PDF, zoom plein écran et fusion intelligente JSON.</span>
+            <strong>📊 Statistiques (v2.8) • Wiki (v2.7) • Cloud (v2.6) • Rappels .ics (v2.4) • Thèmes (v2.3) • Auto-update (v2.2) • Scanner N&amp;B (v2.1)</strong>
+            <span>Toutes les fonctionnalités précédentes restent incluses.</span>
           </li>
         </ul>
       </details>
@@ -457,7 +466,13 @@
   <dialog id="modal-roadmap">
     <div class="modal-content">
       <h3>🚀 Prochaines fonctionnalités</h3>
-      <p>Toutes les fonctionnalités prévues sur la feuille de route sont désormais disponibles dans GardeTicket v2.18 🎉</p>
+      <p>Idées envisagées pour la suite de GardeTicket :</p>
+      <ul class="roadmap-list">
+        <li>
+          <strong>📉 Calcul de consommation (L/100 km)</strong>
+          <span>Estimation automatique entre deux pleins consécutifs dès que le kilométrage au compteur est saisi.</span>
+        </li>
+      </ul>
       <p>Si tu as une idée ou un besoin particulier, n'hésite pas à ouvrir une proposition sur le dépôt GitHub ou Gitea.</p>
       <div class="modal-buttons">
         <button type="button" id="btn-close-roadmap" class="btn-primary">Fermer</button>
@@ -465,6 +480,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2.18"></script>
+  <script src="app.js?v=2.19"></script>
 </body>
 </html>

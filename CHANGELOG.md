@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.19] - 2026-12-22
+
+### Ajouté
+- **Nouvel espace « Carburant »** : 3e onglet dédié aux pleins (`type: 'fuel'`), isolé des garanties et des courses, avec type de carburant (`SP95-E10`, `SP98`, `Diesel B7`, `GPL`, `E85`, `Électrique kWh`), volume (L/kWh), prix unitaire (3 décimales) et kilométrage au compteur.
+- **Calcul automatique** : saisie de 2 valeurs parmi *Montant total*, *Litres* et *Prix / L* pour remplir automatiquement la 3e.
+- **Statistiques & Export CSV carburant** : onglet dédié dans `#modal-stats` (total, volume, prix moyen pondéré / L, moyenne mensuelle, dépenses par mois et par station) et export CSV complet.
+- **Budget mensuel & nettoyage** : navigation mois par mois et nettoyage des pleins de plus de 3 mois.
+
+### Modifié
+- **Onglets mobile** : passage à une grille 3 colonnes compacte adaptée aux écrans `375 px` / `440 px` sans débordement horizontal.
+- Incrémentation du cache Service Worker (`gardeticket-v43`).
+
 ## [2.18] - 2026-12-22
 
 ### Modifié

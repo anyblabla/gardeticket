@@ -1,4 +1,4 @@
-const APP_VERSION = '2.18';
+const APP_VERSION = '2.19';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -19,6 +19,31 @@ const CATEGORIES = {
   leisure: '🚲 Sport & Loisirs',
   other: '📦 Autre'
 };
+const FUEL_TYPES = {
+  sp95_e10: 'SP95-E10',
+  sp98: 'SP98',
+  diesel: 'Diesel (B7)',
+  lpg: 'GPL',
+  e85: 'E85',
+  ev: 'Électrique (kWh)'
+};
+function getFuelTypeLabel(key) {
+  return FUEL_TYPES[key] || FUEL_TYPES.sp95_e10;
+}
+function getFuelUnit(key) {
+  return key === 'ev' ? 'kWh' : 'L';
+}
+function parseNumber(val) {
+  const raw = parseFloat(String(val || '').replace(',', '.'));
+  return !Number.isNaN(raw) && raw > 0 ? raw : 0;
+}
+function formatNumber(val, decimals = 2) {
+  return Number(val || 0).toLocaleString('fr-BE', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
 const DB_NAME = 'GardeTicketDB';
 const STORE_NAME = 'tickets';
 let db;
@@ -35,8 +60,8 @@ let currentProFilter = 'all'; // 'all' | 'perso' | 'pro'
 function isProTicket(ticket) {
   return Boolean(ticket && ticket.isPro);
 }
-let currentSpace = 'warranty'; // 'warranty' | 'grocery'
-let currentStatsSpace = 'warranty'; // 'warranty' | 'grocery'
+let currentSpace = 'warranty'; // 'warranty' | 'grocery' | 'fuel'
+let currentStatsSpace = 'warranty'; // 'warranty' | 'grocery' | 'fuel'
 let currentGroceryMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 let pendingImportItems = [];
 
@@ -163,7 +188,9 @@ function initDB() {
 }
 
 function getTicketSpace(ticket) {
-  return ticket.type === 'grocery' ? 'grocery' : 'warranty';
+  if (ticket.type === 'grocery') return 'grocery';
+  if (ticket.type === 'fuel') return 'fuel';
+  return 'warranty';
 }
 
 // Détection précise du ticket blanc (Otsu + composante centrale + resserrement des bords)
@@ -466,16 +493,20 @@ function updateCategoryFilterOptions(warrantyTickets) {
 }
 
 async function renderStats(space = currentStatsSpace) {
-  currentStatsSpace = space === 'grocery' ? 'grocery' : 'warranty';
+  currentStatsSpace = ['warranty', 'grocery', 'fuel'].includes(space) ? space : 'warranty';
   const isGroceryTab = currentStatsSpace === 'grocery';
+  const isFuelTab = currentStatsSpace === 'fuel';
 
   const tabW = document.getElementById('stats-tab-warranty');
   const tabG = document.getElementById('stats-tab-grocery');
-  if (tabW && tabG) {
-    tabW.classList.toggle('active', !isGroceryTab);
-    tabW.setAttribute('aria-selected', !isGroceryTab ? 'true' : 'false');
+  const tabF = document.getElementById('stats-tab-fuel');
+  if (tabW && tabG && tabF) {
+    tabW.classList.toggle('active', currentStatsSpace === 'warranty');
+    tabW.setAttribute('aria-selected', currentStatsSpace === 'warranty' ? 'true' : 'false');
     tabG.classList.toggle('active', isGroceryTab);
     tabG.setAttribute('aria-selected', isGroceryTab ? 'true' : 'false');
+    tabF.classList.toggle('active', isFuelTab);
+    tabF.setAttribute('aria-selected', isFuelTab ? 'true' : 'false');
   }
 
   const container = document.getElementById('stats-content');
@@ -504,6 +535,113 @@ async function renderStats(space = currentStatsSpace) {
       `;
     }).join('');
   };
+
+  if (isFuelTab) {
+    const fuelTickets = allTickets.filter(t => getTicketSpace(t) === 'fuel');
+    if (fuelTickets.length === 0) {
+      container.innerHTML = '<p class="empty-msg">Aucun ticket de carburant enregistré pour le moment.</p>';
+      return;
+    }
+
+    let fuelTotal = 0;
+    let fuelProTotal = 0;
+    let totalLiters = 0;
+    let evKwh = 0;
+    let pricedCount = 0;
+    let weightedPriceSum = 0;
+    let weightedLiters = 0;
+    const byMonth = {};
+    const byStore = {};
+
+    fuelTickets.forEach(t => {
+      const price = parsePrice(t.price);
+      const liters = parseNumber(t.liters);
+      const unitPrice = parseNumber(t.pricePerLiter);
+      const isEv = t.fuelType === 'ev';
+
+      if (price > 0) {
+        pricedCount++;
+        fuelTotal += price;
+        if (isProTicket(t)) fuelProTotal += price;
+      }
+      if (liters > 0) {
+        if (isEv) evKwh += liters;
+        else totalLiters += liters;
+      }
+      if (!isEv && liters > 0 && unitPrice > 0) {
+        weightedPriceSum += liters * unitPrice;
+        weightedLiters += liters;
+      } else if (!isEv && liters > 0 && price > 0) {
+        weightedPriceSum += price;
+        weightedLiters += liters;
+      }
+
+      const ym = (t.purchaseDate || '').slice(0, 7);
+      const monthKey = /^\d{4}-\d{2}$/.test(ym) ? ym : '0000-00';
+      if (!byMonth[monthKey]) byMonth[monthKey] = { count: 0, total: 0 };
+      byMonth[monthKey].count++;
+      byMonth[monthKey].total += price;
+
+      const storeName = (t.store || '').trim() || 'Station non précisée';
+      if (!byStore[storeName]) byStore[storeName] = { count: 0, total: 0 };
+      byStore[storeName].count++;
+      byStore[storeName].total += price;
+    });
+
+    const validMonthKeys = Object.keys(byMonth).filter(k => k !== '0000-00');
+    const monthCount = Math.max(validMonthKeys.length, 1);
+    const avgPerMonth = fuelTotal / monthCount;
+    const avgPricePerLiter = weightedLiters > 0 ? weightedPriceSum / weightedLiters : 0;
+
+    const monthEntries = Object.entries(byMonth)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([ym, d]) => [ym === '0000-00' ? 'Date inconnue' : formatMonthLabel(ym), d]);
+    const maxMonthVal = Math.max(...monthEntries.map(([, d]) => (fuelTotal > 0 ? d.total : d.count)), 1);
+
+    const storeEntries = Object.entries(byStore).sort((a, b) => (b[1].total - a[1].total) || (b[1].count - a[1].count));
+    const maxStoreVal = Math.max(...storeEntries.map(([, d]) => (fuelTotal > 0 ? d.total : d.count)), 1);
+
+    const volTxt = evKwh > 0 && totalLiters === 0
+      ? `${formatNumber(evKwh, 1)} kWh`
+      : `${formatNumber(totalLiters, 1)} L${evKwh > 0 ? ' + ' + formatNumber(evKwh, 1) + ' kWh' : ''}`;
+
+    container.innerHTML = `
+      <div class="stat-section">
+        <h4>⛽ Vue d'ensemble carburant</h4>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-num">${formatEuro(fuelTotal)}</span>
+            <span class="stat-lbl">Total sur ${fuelTickets.length} plein${fuelTickets.length > 1 ? 's' : ''}${fuelProTotal > 0 ? ' • dont ' + formatEuro(fuelProTotal) + ' pro' : ''}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">${formatEuro(avgPerMonth)}</span>
+            <span class="stat-lbl">Moyenne / mois (${monthCount} mois)</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">${(totalLiters > 0 || evKwh > 0) ? volTxt : '—'}</span>
+            <span class="stat-lbl">Volume total enregistré</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num">${avgPricePerLiter > 0 ? formatNumber(avgPricePerLiter, 3) + ' €/L' : '—'}</span>
+            <span class="stat-lbl">Prix moyen pondéré / L</span>
+          </div>
+        </div>
+      </div>
+
+      ${monthEntries.length ? `
+      <div class="stat-section">
+        <h4>📅 Dépenses mois par mois</h4>
+        <div class="stat-bars">${buildBarsHTML(monthEntries, maxMonthVal, fuelTotal, { showAvg: true, isGroceryBar: true })}</div>
+      </div>` : ''}
+
+      ${storeEntries.length ? `
+      <div class="stat-section">
+        <h4>⛽ Répartition par station</h4>
+        <div class="stat-bars">${buildBarsHTML(storeEntries, maxStoreVal, fuelTotal, { showAvg: true, isGroceryBar: true })}</div>
+      </div>` : ''}
+    `;
+    return;
+  }
 
   if (isGroceryTab) {
     const groceryTickets = allTickets.filter(t => getTicketSpace(t) === 'grocery');
@@ -701,6 +839,83 @@ function renderTickets() {
 
     const alertBanner = document.getElementById('expiry-alert-banner');
 
+    if (currentSpace === 'fuel') {
+      alertBanner.classList.add('hidden');
+      const fuelAll = rawAll.filter(t => getTicketSpace(t) === 'fuel');
+
+      const monthTickets = fuelAll.filter(t => (t.purchaseDate || '').startsWith(currentGroceryMonth));
+      const monthTotal = monthTickets.reduce((acc, t) => acc + parsePrice(t.price), 0);
+      const monthLiters = monthTickets.reduce((acc, t) => acc + (t.fuelType === 'ev' ? 0 : parseNumber(t.liters)), 0);
+
+      document.getElementById('budget-title-lbl').textContent = 'Total carburant du mois';
+      document.getElementById('budget-title-lbl').textContent = 'Total courses du mois';
+      document.getElementById('grocery-month-label').textContent = formatMonthLabel(currentGroceryMonth);
+      document.getElementById('grocery-month-total').textContent = formatEuro(monthTotal);
+      document.getElementById('grocery-month-count').textContent = `${monthTickets.length} plein${monthTickets.length > 1 ? 's' : ''}`;
+      document.getElementById('grocery-month-avg').textContent = monthLiters > 0
+        ? `${formatNumber(monthLiters, 1)} L`
+        : `Moy. : ${formatEuro(monthTickets.length > 0 ? monthTotal / monthTickets.length : 0)}`;
+
+      const hasProFuel = fuelAll.some(isProTicket);
+      const proBarF = document.getElementById('pro-filter-bar');
+      if (proBarF) proBarF.classList.toggle('hidden', !hasProFuel);
+      if (!hasProFuel) currentProFilter = 'all';
+
+      const baseList = searchTerm ? fuelAll : monthTickets;
+      const tickets = baseList
+        .filter(t => {
+          const matchPro = currentProFilter === 'all'
+            || (currentProFilter === 'pro' && isProTicket(t))
+            || (currentProFilter === 'perso' && !isProTicket(t));
+          if (!matchPro) return false;
+          if (!searchTerm) return true;
+          return (t.name || '').toLowerCase().includes(searchTerm)
+            || (t.store || '').toLowerCase().includes(searchTerm)
+            || (t.notes || '').toLowerCase().includes(searchTerm)
+            || getFuelTypeLabel(t.fuelType).toLowerCase().includes(searchTerm);
+        })
+        .sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
+
+      if (tickets.length === 0) {
+        list.innerHTML = searchTerm
+          ? '<p class="empty-msg">Aucun plein trouvé pour cette recherche.</p>'
+          : `<p class="empty-msg">Aucun plein enregistré pour ${formatMonthLabel(currentGroceryMonth)}.</p>`;
+        return;
+      }
+
+      tickets.forEach(ticket => {
+        const pages = getTicketPages(ticket);
+        const priceVal = parsePrice(ticket.price);
+        const litersVal = parseNumber(ticket.liters);
+        const pplVal = parseNumber(ticket.pricePerLiter);
+        const unit = getFuelUnit(ticket.fuelType);
+        const titleText = (ticket.store || '').trim() || ticket.name;
+        const detailsParts = [new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')];
+        if (litersVal > 0) detailsParts.push(`${formatNumber(litersVal, 2)} ${unit}`);
+        if (pplVal > 0) detailsParts.push(`${formatNumber(pplVal, 3)} €/${unit}`);
+        if (ticket.odometer) detailsParts.push(`${Number(ticket.odometer).toLocaleString('fr-BE')} km`);
+        if (ticket.notes) detailsParts.push(ticket.notes);
+
+        const pills = [`<span class="fuel-pill">⛽ ${escapeHTML(getFuelTypeLabel(ticket.fuelType))}</span>`];
+        if (isProTicket(ticket)) pills.push('<span class="pro-pill">💼 Pro</span>');
+        if (pages.length > 1) pills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
+
+        const div = document.createElement('div');
+        div.className = 'ticket-item fuel';
+        div.innerHTML = `
+          <div class="ticket-info">
+            <h3>⛽ ${escapeHTML(titleText)}</h3>
+            <p>${escapeHTML(detailsParts.join(' • '))}</p>
+            <div class="ticket-pills">${pills.join('')}</div>
+          </div>
+          <span class="badge fuel">${priceVal > 0 ? formatEuro(priceVal) : 'Sans montant'}</span>
+        `;
+        div.onclick = () => openModal(ticket, null);
+        list.appendChild(div);
+      });
+      return;
+    }
+
     if (currentSpace === 'grocery') {
       alertBanner.classList.add('hidden');
       const groceryAll = rawAll.filter(t => getTicketSpace(t) === 'grocery');
@@ -890,7 +1105,9 @@ function renderModalPage(index = 0) {
 
 function openModal(ticket, warranty) {
   currentTicket = ticket;
-  const isGrocery = getTicketSpace(ticket) === 'grocery';
+  const space = getTicketSpace(ticket);
+  const isGrocery = space === 'grocery';
+  const isFuel = space === 'fuel';
   const pages = getTicketPages(ticket);
 
   document.getElementById('modal-title').textContent = ticket.name;
@@ -898,7 +1115,24 @@ function openModal(ticket, warranty) {
   const reminderGroup = document.getElementById('reminder-group');
   const reminderSelect = document.getElementById('reminder-days');
   if (reminderSelect) reminderSelect.value = String(getReminderDays());
-  if (isGrocery) {
+  if (isFuel) {
+    const priceVal = parsePrice(ticket.price);
+    const litersVal = parseNumber(ticket.liters);
+    const pplVal = parseNumber(ticket.pricePerLiter);
+    const unit = getFuelUnit(ticket.fuelType);
+    const parts = [
+      isProTicket(ticket) ? '💼 Pro' : '',
+      getFuelTypeLabel(ticket.fuelType),
+      ticket.store ? ticket.store : '',
+      `Plein du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}`,
+      litersVal > 0 ? `${formatNumber(litersVal, 2)} ${unit}` : '',
+      pplVal > 0 ? `${formatNumber(pplVal, 3)} €/${unit}` : '',
+      ticket.odometer ? `${Number(ticket.odometer).toLocaleString('fr-BE')} km` : '',
+      priceVal > 0 ? formatEuro(priceVal) : ''
+    ].filter(Boolean);
+    document.getElementById('modal-details').textContent = parts.join(' • ');
+    reminderGroup.classList.add('hidden');
+  } else if (isGrocery) {
     const priceVal = parsePrice(ticket.price);
     document.getElementById('modal-details').textContent =
       `${isProTicket(ticket) ? '💼 Pro • ' : ''}${ticket.store ? ticket.store + ' — ' : ''}Courses du ${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${priceVal > 0 ? ' • ' + formatEuro(priceVal) : ''}`;
@@ -941,7 +1175,7 @@ function formatICSDate(dateObj, timePart = '090000') {
 }
 
 function downloadWarrantyReminder(ticket, daysAhead = getReminderDays()) {
-  if (getTicketSpace(ticket) === 'grocery') return;
+  if (getTicketSpace(ticket) !== 'warranty') return;
   const years = parseInt(ticket.warrantyYears);
   if (years === 99) return;
 
@@ -1006,23 +1240,44 @@ function escapeCSV(val) {
 }
 
 async function exportTicketsCSV(space = currentStatsSpace) {
-  const isGrocery = space === 'grocery';
+  const safeSpace = ['warranty', 'grocery', 'fuel'].includes(space) ? space : 'warranty';
+  const isGrocery = safeSpace === 'grocery';
+  const isFuel = safeSpace === 'fuel';
   const all = await getAllTicketsAsync();
   const rows = all
-    .filter(t => getTicketSpace(t) === (isGrocery ? 'grocery' : 'warranty'))
+    .filter(t => getTicketSpace(t) === safeSpace)
     .sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
 
   if (rows.length === 0) {
-    alert(isGrocery
-      ? 'Aucun ticket de courses à exporter.'
-      : 'Aucun ticket de garantie à exporter.');
+    alert(isFuel
+      ? 'Aucun ticket de carburant à exporter.'
+      : (isGrocery ? 'Aucun ticket de courses à exporter.' : 'Aucun ticket de garantie à exporter.'));
     return;
   }
 
   let headers = [];
   let lines = [];
 
-  if (isGrocery) {
+  if (isFuel) {
+    headers = ['Date', 'Station', 'Carburant', 'Litres/kWh', 'Prix/Unité (€)', 'Montant (€)', 'Compteur (km)', 'Pro', 'Note', 'Pages'];
+    lines = rows.map(t => {
+      const priceVal = parsePrice(t.price);
+      const litersVal = parseNumber(t.liters);
+      const pplVal = parseNumber(t.pricePerLiter);
+      return [
+        t.purchaseDate ? new Date(t.purchaseDate).toLocaleDateString('fr-BE') : '',
+        t.store || '',
+        getFuelTypeLabel(t.fuelType),
+        litersVal > 0 ? litersVal.toFixed(2).replace('.', ',') : '',
+        pplVal > 0 ? pplVal.toFixed(3).replace('.', ',') : '',
+        priceVal > 0 ? priceVal.toFixed(2).replace('.', ',') : '',
+        t.odometer || '',
+        isProTicket(t) ? 'Oui' : 'Non',
+        t.notes || '',
+        getTicketPages(t).length
+      ].map(escapeCSV).join(';');
+    });
+  } else if (isGrocery) {
     headers = ['Date', 'Magasin', 'Libellé', 'Montant (€)', 'Pro', 'Note', 'Pages'];
     lines = rows.map(t => {
       const priceVal = parsePrice(t.price);
@@ -1065,7 +1320,7 @@ async function exportTicketsCSV(space = currentStatsSpace) {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const dateStr = new Date().toISOString().slice(0, 10);
-  const prefix = isGrocery ? 'courses' : 'garanties';
+  const prefix = isFuel ? 'carburant' : (isGrocery ? 'courses' : 'garanties');
   const a = document.createElement('a');
   a.href = url;
   a.download = `gardeticket-${prefix}-${dateStr}.csv`;
@@ -1176,7 +1431,9 @@ async function generateTicketSummaryPDF(ticket) {
   const pages = getTicketPages(ticket);
   if (pages.length === 0) return;
 
-  const isGrocery = getTicketSpace(ticket) === 'grocery';
+  const ticketSpacePdf = getTicketSpace(ticket);
+  const isGrocery = ticketSpacePdf === 'grocery';
+  const isFuel = ticketSpacePdf === 'fuel';
   const activeTheme = localStorage.getItem('gardeticket_theme') || 'teal';
   const primaryRgb = hexToPdfRgb(THEME_COLORS[activeTheme] || THEME_COLORS.teal);
 
@@ -1239,9 +1496,14 @@ async function generateTicketSummaryPDF(ticket) {
   if (!isGrocery && catPlain) {
     rows.push({ label: 'Catégorie :', value: catPlain });
   }
-  rows.push({ label: isGrocery ? 'Date des courses :' : "Date d'achat :", value: purchaseDateFr });
+  rows.push({ label: isFuel ? 'Date du plein :' : (isGrocery ? 'Date des courses :' : "Date d'achat :"), value: purchaseDateFr });
 
-  if (!isGrocery) {
+  if (isFuel) {
+    rows.push({ label: 'Carburant :', value: getFuelTypeLabel(ticket.fuelType) });
+    if (parseNumber(ticket.liters) > 0) rows.push({ label: 'Quantité :', value: `${formatNumber(ticket.liters, 2)} ${getFuelUnit(ticket.fuelType)}` });
+    if (parseNumber(ticket.pricePerLiter) > 0) rows.push({ label: 'Prix unitaire :', value: `${formatNumber(ticket.pricePerLiter, 3)} €/${getFuelUnit(ticket.fuelType)}` });
+    if (ticket.odometer) rows.push({ label: 'Compteur :', value: `${Number(ticket.odometer).toLocaleString('fr-BE')} km` });
+  } else if (!isGrocery) {
     const years = parseInt(ticket.warrantyYears, 10) || 2;
     const w = getWarrantyStatus(ticket.purchaseDate, years);
     const durationTxt = years === 99 ? 'Garantie à vie' : `${years} an${years > 1 ? 's' : ''} (${w.endStr})`;
@@ -1288,7 +1550,7 @@ async function generateTicketSummaryPDF(ticket) {
       sb.cmd(`${primaryRgb} rg`);
       sb.cmd(`${MARGIN} ${headerY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${headerH} re f`);
 
-      const docTitle = isGrocery ? 'RÉCAPITULATIF TICKET DE COURSES' : 'DOSSIER DE GARANTIE — JUSTIFICATIF SAV';
+      const docTitle = isFuel ? 'RÉCAPITULATIF TICKET DE CARBURANT' : (isGrocery ? 'RÉCAPITULATIF TICKET DE COURSES' : 'DOSSIER DE GARANTIE — JUSTIFICATIF SAV');
       sb.text('F2', 14, MARGIN + 16, headerY + 38, docTitle, '1 1 1');
       sb.text('F1', 9.5, MARGIN + 16, headerY + 18, `Document généré localement par GardeTicket le ${generatedFr}`, '0.92 0.96 0.96');
 
@@ -1539,19 +1801,44 @@ function removeFormPage(index) {
   }
 }
 
+function updateFuelUnitLabels() {
+  const type = document.getElementById('fuel-type').value;
+  const isEv = type === 'ev';
+  document.getElementById('label-fuel-liters').textContent = isEv ? 'Énergie (kWh)' : 'Litres (L)';
+  document.getElementById('label-fuel-price-liter').textContent = isEv ? 'Prix / kWh (€)' : 'Prix / L (€)';
+}
+
 function syncFormUIForSpace(space = currentSpace) {
   const isGrocery = space === 'grocery';
+  const isFuel = space === 'fuel';
   const stack = document.getElementById('form-fields-stack');
   const nameInput = document.getElementById('name');
   const storeInput = document.getElementById('store');
   const categoryWrap = document.getElementById('field-category-wrap');
   const warrantyWrap = document.getElementById('field-warranty-wrap');
+  const fuelFields = document.getElementById('fuel-fields');
 
-  stack.classList.toggle('grocery-order', isGrocery);
-  categoryWrap.classList.toggle('hidden', isGrocery);
-  warrantyWrap.classList.toggle('hidden', isGrocery);
+  stack.classList.toggle('grocery-order', isGrocery || isFuel);
+  categoryWrap.classList.toggle('hidden', isGrocery || isFuel);
+  warrantyWrap.classList.toggle('hidden', isGrocery || isFuel);
+  fuelFields.classList.toggle('hidden', !isFuel);
 
-  if (isGrocery) {
+  if (isFuel) {
+    document.getElementById('label-store').textContent = 'Station *';
+    storeInput.required = true;
+    storeInput.placeholder = 'Ex : TotalEnergies, Q8, Shell, DATS 24...';
+
+    document.getElementById('label-name').textContent = 'Libellé (optionnel)';
+    nameInput.required = false;
+    nameInput.placeholder = 'Ex : Plein complet (auto si vide)';
+
+    document.getElementById('label-date').textContent = 'Date du plein *';
+    document.getElementById('label-price').textContent = 'Montant total (€)';
+    document.getElementById('price').placeholder = 'Ex : 68.40';
+    document.getElementById('label-notes').textContent = 'Note (optionnel)';
+    document.getElementById('notes').placeholder = 'Ex : Plein complet, trajet...';
+    updateFuelUnitLabels();
+  } else if (isGrocery) {
     document.getElementById('label-store').textContent = 'Magasin *';
     storeInput.required = true;
     storeInput.placeholder = 'Ex : Colruyt, Aldi, Delhaize, Lidl...';
@@ -1590,13 +1877,19 @@ function resetFormState() {
   activePageIndex = 0;
 
   const isGrocery = currentSpace === 'grocery';
+  const isFuel = currentSpace === 'fuel';
   syncFormUIForSpace(currentSpace);
 
   document.getElementById('category').value = '';
+  document.getElementById('fuel-type').value = 'sp95_e10';
+  document.getElementById('fuel-odometer').value = '';
+  document.getElementById('fuel-liters').value = '';
+  document.getElementById('fuel-price-liter').value = '';
+  updateFuelUnitLabels();
   document.getElementById('is-pro').checked = false;
-  document.getElementById('form-title').textContent = isGrocery
-    ? 'Nouveau ticket de courses'
-    : 'Nouveau ticket de garantie';
+  document.getElementById('form-title').textContent = isFuel
+    ? 'Nouveau ticket de carburant'
+    : (isGrocery ? 'Nouveau ticket de courses' : 'Nouveau ticket de garantie');
   document.getElementById('file-req').textContent = '*';
   document.getElementById('purchase-date').valueAsDate = new Date();
   document.getElementById('auto-crop').checked = true;
@@ -1606,23 +1899,27 @@ function resetFormState() {
 }
 
 function setActiveSpace(space) {
-  currentSpace = space === 'grocery' ? 'grocery' : 'warranty';
+  currentSpace = ['warranty', 'grocery', 'fuel'].includes(space) ? space : 'warranty';
   const isGrocery = currentSpace === 'grocery';
+  const isFuel = currentSpace === 'fuel';
+  const isWarranty = currentSpace === 'warranty';
 
-  document.getElementById('tab-warranty').classList.toggle('active', !isGrocery);
-  document.getElementById('tab-warranty').setAttribute('aria-selected', !isGrocery ? 'true' : 'false');
+  document.getElementById('tab-warranty').classList.toggle('active', isWarranty);
+  document.getElementById('tab-warranty').setAttribute('aria-selected', isWarranty ? 'true' : 'false');
   document.getElementById('tab-grocery').classList.toggle('active', isGrocery);
   document.getElementById('tab-grocery').setAttribute('aria-selected', isGrocery ? 'true' : 'false');
+  document.getElementById('tab-fuel').classList.toggle('active', isFuel);
+  document.getElementById('tab-fuel').setAttribute('aria-selected', isFuel ? 'true' : 'false');
 
-  document.getElementById('btn-toggle-form').textContent = isGrocery
-    ? '+ Ajouter un ticket de courses'
-    : '+ Ajouter un ticket de garantie';
+  document.getElementById('btn-toggle-form').textContent = isFuel
+    ? '+ Ajouter un ticket de carburant'
+    : (isGrocery ? '+ Ajouter un ticket de courses' : '+ Ajouter un ticket de garantie');
 
-  document.getElementById('grocery-budget-card').classList.toggle('hidden', !isGrocery);
-  document.getElementById('warranty-filters').classList.toggle('hidden', isGrocery);
-  document.getElementById('search').placeholder = isGrocery
-    ? '🔍 Rechercher un magasin ou une note...'
-    : '🔍 Rechercher un objet, magasin, catégorie ou n° de série...';
+  document.getElementById('grocery-budget-card').classList.toggle('hidden', isWarranty);
+  document.getElementById('warranty-filters').classList.toggle('hidden', !isWarranty);
+  document.getElementById('search').placeholder = isFuel
+    ? '🔍 Rechercher une station, carburant ou note...'
+    : (isGrocery ? '🔍 Rechercher un magasin ou une note...' : '🔍 Rechercher un objet, magasin, catégorie ou n° de série...');
 
   const list = document.getElementById('tickets-list');
   list.classList.remove('space-switch');
@@ -1846,6 +2143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Navigation entre les espaces Garanties et Courses
   document.getElementById('tab-warranty').onclick = () => setActiveSpace('warranty');
   document.getElementById('tab-grocery').onclick = () => setActiveSpace('grocery');
+  document.getElementById('tab-fuel').onclick = () => setActiveSpace('fuel');
 
   // Navigation mensuelle du budget courses
   document.getElementById('btn-prev-month').onclick = () => {
@@ -1857,28 +2155,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderTickets();
   };
 
-  // Nettoyage des tickets de courses de plus de 3 mois
+  // Nettoyage des tickets de courses ou carburant de plus de 3 mois
   document.getElementById('btn-cleanup-grocery').onclick = async () => {
+    const targetSpace = currentSpace === 'fuel' ? 'fuel' : 'grocery';
+    const labelPlural = targetSpace === 'fuel' ? 'de carburant' : 'de courses';
     const cutoff = new Date();
     cutoff.setMonth(cutoff.getMonth() - 3);
     const cutoffStr = cutoff.toISOString().slice(0, 10);
 
     const all = await getAllTicketsAsync();
-    const oldGrocery = all.filter(t => getTicketSpace(t) === 'grocery' && (t.purchaseDate || '') < cutoffStr);
+    const oldItems = all.filter(t => getTicketSpace(t) === targetSpace && (t.purchaseDate || '') < cutoffStr);
 
-    if (oldGrocery.length === 0) {
-      alert('Aucun ticket de courses de plus de 3 mois à nettoyer.');
+    if (oldItems.length === 0) {
+      alert(`Aucun ticket ${labelPlural} de plus de 3 mois à nettoyer.`);
       return;
     }
 
-    if (confirm(`Supprimer ${oldGrocery.length} ticket(s) de courses datant de plus de 3 mois (avant le ${cutoff.toLocaleDateString('fr-BE')}) ?\n\nTes tickets de garanties ne seront pas touchés.`)) {
+    if (confirm(`Supprimer ${oldItems.length} ticket(s) ${labelPlural} datant de plus de 3 mois (avant le ${cutoff.toLocaleDateString('fr-BE')}) ?\n\nTes tickets de garanties ne seront pas touchés.`)) {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      oldGrocery.forEach(t => store.delete(t.id));
+      oldItems.forEach(t => store.delete(t.id));
       tx.oncomplete = () => {
-        incrementUnsavedCount(oldGrocery.length);
+        incrementUnsavedCount(oldItems.length);
         renderTickets();
-        alert(`${oldGrocery.length} ancien(s) ticket(s) de courses supprimé(s).`);
+        alert(`${oldItems.length} ancien(s) ticket(s) ${labelPlural} supprimé(s).`);
       };
     }
   };
@@ -1968,6 +2268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   document.getElementById('stats-tab-warranty').onclick = () => renderStats('warranty');
   document.getElementById('stats-tab-grocery').onclick = () => renderStats('grocery');
+  document.getElementById('stats-tab-fuel').onclick = () => renderStats('fuel');
   document.getElementById('btn-export-csv').onclick = () => exportTicketsCSV(currentStatsSpace);
   document.getElementById('btn-close-stats').onclick = () => statsModal.close();
 
@@ -2049,6 +2350,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     refreshActivePagePreview();
   };
 
+  // Calcul automatique carburant (2 valeurs remplies -> la 3e calculée)
+  document.getElementById('fuel-type').onchange = () => updateFuelUnitLabels();
+  const autoCalcFuel = (changedField) => {
+    if (currentSpace !== 'fuel') return;
+    const priceEl = document.getElementById('price');
+    const litersEl = document.getElementById('fuel-liters');
+    const pplEl = document.getElementById('fuel-price-liter');
+
+    const total = parseNumber(priceEl.value);
+    const liters = parseNumber(litersEl.value);
+    const ppl = parseNumber(pplEl.value);
+
+    if (changedField === 'price' || changedField === 'liters') {
+      if (total > 0 && liters > 0 && pplEl.value === '') {
+        pplEl.value = (total / liters).toFixed(3);
+      } else if (changedField === 'liters' && liters > 0 && ppl > 0 && priceEl.value === '') {
+        priceEl.value = (liters * ppl).toFixed(2);
+      }
+    } else if (changedField === 'ppl') {
+      if (ppl > 0 && liters > 0 && priceEl.value === '') {
+        priceEl.value = (liters * ppl).toFixed(2);
+      } else if (ppl > 0 && total > 0 && litersEl.value === '') {
+        litersEl.value = (total / ppl).toFixed(2);
+      }
+    }
+  };
+  document.getElementById('price').addEventListener('blur', () => autoCalcFuel('price'));
+  document.getElementById('fuel-liters').addEventListener('blur', () => autoCalcFuel('liters'));
+  document.getElementById('fuel-price-liter').addEventListener('blur', () => autoCalcFuel('ppl'));
+
   form.onsubmit = (e) => {
     e.preventDefault();
     if (formPages.length === 0) {
@@ -2059,9 +2390,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const storeVal = document.getElementById('store').value.trim();
     let nameVal = document.getElementById('name').value.trim();
     const isGrocery = currentSpace === 'grocery';
+    const isFuel = currentSpace === 'fuel';
 
     if (isGrocery && !nameVal) {
       nameVal = storeVal ? `Courses — ${storeVal}` : 'Courses';
+    } else if (isFuel && !nameVal) {
+      nameVal = storeVal ? `Plein — ${storeVal}` : 'Plein carburant';
     }
 
     const purchaseDateVal = document.getElementById('purchase-date').value;
@@ -2072,18 +2406,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const ticket = {
       id: editingTicketId || Date.now().toString(),
-      type: isGrocery ? 'grocery' : 'warranty',
+      type: isFuel ? 'fuel' : (isGrocery ? 'grocery' : 'warranty'),
       name: nameVal,
       store: storeVal,
-      category: isGrocery ? '' : document.getElementById('category').value,
+      category: (isGrocery || isFuel) ? '' : document.getElementById('category').value,
       purchaseDate: purchaseDateVal,
-      warrantyYears: isGrocery ? '0' : document.getElementById('warranty-years').value,
+      warrantyYears: (isGrocery || isFuel) ? '0' : document.getElementById('warranty-years').value,
       isPro: document.getElementById('is-pro').checked,
       price: document.getElementById('price').value,
       notes: document.getElementById('notes').value.trim(),
       mediaType: serializedPages[0].mediaType,
       image: serializedPages[0].data
     };
+
+    if (isFuel) {
+      const litersVal = parseNumber(document.getElementById('fuel-liters').value);
+      const pplVal = parseNumber(document.getElementById('fuel-price-liter').value);
+      const odoVal = parseInt(document.getElementById('fuel-odometer').value, 10);
+      ticket.fuelType = document.getElementById('fuel-type').value || 'sp95_e10';
+      if (litersVal > 0) ticket.liters = Number(litersVal.toFixed(2));
+      if (pplVal > 0) ticket.pricePerLiter = Number(pplVal.toFixed(3));
+      if (!Number.isNaN(odoVal) && odoVal > 0) ticket.odometer = odoVal;
+    }
 
     if (serializedPages.length > 1) {
       ticket.pages = serializedPages;
@@ -2092,7 +2436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).put(ticket);
     tx.oncomplete = () => {
-      if (isGrocery && purchaseDateVal) {
+      if ((isGrocery || isFuel) && purchaseDateVal) {
         currentGroceryMonth = purchaseDateVal.slice(0, 7);
       }
       form.classList.add('hidden');
@@ -2220,9 +2564,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     editingTicketId = currentTicket.id;
     syncFormUIForSpace(ticketSpace);
 
-    document.getElementById('form-title').textContent = ticketSpace === 'grocery'
-      ? 'Modifier le ticket de courses'
-      : 'Modifier le ticket de garantie';
+    document.getElementById('form-title').textContent = ticketSpace === 'fuel'
+      ? 'Modifier le ticket de carburant'
+      : (ticketSpace === 'grocery' ? 'Modifier le ticket de courses' : 'Modifier le ticket de garantie');
     document.getElementById('file-req').textContent = '(ajouter ou modifier les pages)';
     document.getElementById('name').value = currentTicket.name;
     document.getElementById('store').value = currentTicket.store || '';
@@ -2232,6 +2576,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('price').value = currentTicket.price || '';
     document.getElementById('notes').value = currentTicket.notes || '';
     document.getElementById('is-pro').checked = isProTicket(currentTicket);
+    if (ticketSpace === 'fuel') {
+      document.getElementById('fuel-type').value = (currentTicket.fuelType && FUEL_TYPES[currentTicket.fuelType]) ? currentTicket.fuelType : 'sp95_e10';
+      document.getElementById('fuel-liters').value = currentTicket.liters || '';
+      document.getElementById('fuel-price-liter').value = currentTicket.pricePerLiter || '';
+      document.getElementById('fuel-odometer').value = currentTicket.odometer || '';
+      updateFuelUnitLabels();
+    }
 
     formPages = getTicketPages(currentTicket).map(p => ({
       mediaType: p.mediaType,

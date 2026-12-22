@@ -1255,3 +1255,69 @@ dialog.fullscreen-viewer {
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+/* Espace Carburant et 3 onglets adaptés au mobile (v2.19) */
+.space-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.space-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.55rem 0.25rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.space-tab-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+@media (min-width: 440px) {
+  .space-tab {
+    flex-direction: row;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    padding: 0.65rem 0.45rem;
+  }
+}
+
+.stats-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.stats-tab {
+  padding: 0.48rem 0.25rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+@media (min-width: 440px) {
+  .stats-tab {
+    font-size: 0.85rem;
+  }
+}
+
+.fuel-fields {
+  margin-bottom: 0.15rem;
+}
+.ticket-item.fuel {
+  border-left-color: var(--accent);
+}
+.badge.fuel {
+  background: rgba(234, 93, 1, 0.15);
+  color: var(--accent);
+}
+.fuel-pill {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--input-bg);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
