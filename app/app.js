@@ -1,4 +1,4 @@
-const APP_VERSION = '2.17';
+const APP_VERSION = '2.18';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -758,7 +758,7 @@ function renderTickets() {
         div.className = 'ticket-item grocery';
         div.innerHTML = `
           <div class="ticket-info">
-            <h3>${isPdf ? '📄 ' : '🛒 '}${escapeHTML(titleText)}</h3>
+            <h3>🛒 ${escapeHTML(titleText)}</h3>
             <p>${subTitle}${new Date(ticket.purchaseDate).toLocaleDateString('fr-BE')}${ticket.notes ? ' • ' + escapeHTML(ticket.notes) : ''}</p>
             ${pagesPill}
           </div>

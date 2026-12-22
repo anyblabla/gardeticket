@@ -240,7 +240,7 @@ dialog[open]::backdrop {
 /* Carte Budget mensuel des courses */
 .budget-card {
   padding: 1rem 1.1rem;
-  border-left: 5px solid var(--accent);
+  border-left: 5px solid var(--primary);
 }
 .month-nav {
   display: flex;
@@ -559,7 +559,7 @@ form input[type="text"], form input[type="date"], form input[type="number"], for
 }
 .ticket-item.warn { border-left-color: var(--warn); }
 .ticket-item.expired { border-left-color: var(--expired); opacity: 0.75; }
-.ticket-item.grocery { border-left-color: var(--accent); }
+.ticket-item.grocery { border-left-color: var(--primary); }
 
 .ticket-info h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
 .ticket-info p { margin: 0; color: var(--muted); font-size: 0.85rem; }

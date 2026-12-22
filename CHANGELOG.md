@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.18] - 2026-12-22
+
+### Modifié
+- **Courses** : icône 🛒 affichée uniformément sur tous les tickets de courses (photo, PNG ou PDF) pour une liste plus cohérente.
+- **Thème** : bordures gauches de la carte *Budget du mois* et des tickets de courses assorties à la couleur principale du thème actif (`--primary`).
+- Incrémentation du cache Service Worker (`gardeticket-v40`).
+
 ## [2.17] - 2026-12-20
 
 ### Ajouté
