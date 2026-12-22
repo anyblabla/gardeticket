@@ -877,7 +877,6 @@ function renderModalPage(index = 0) {
   if (activePage.mediaType === 'pdf') {
     imgWrap.classList.add('hidden');
     pdfBox.classList.remove('hidden');
-    document.getElementById('modal-pdf').src = activePage.data;
     const link = document.getElementById('btn-open-pdf');
     link.href = activePage.data;
     const suffix = isMulti ? `_p${currentModalPageIndex + 1}` : '';
