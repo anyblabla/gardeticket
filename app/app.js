@@ -1,4 +1,4 @@
-const APP_VERSION = '2.19';
+const APP_VERSION = '2.20-dev';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -53,7 +53,8 @@ function computeFuelConsumptionMap(fuelTickets) {
       const dist = currOdo - Number(prev.odometer);
       if (dist > 0 && dist < 5000) {
         const per100 = (currLiters / dist) * 100;
-        map.set(t.id, { dist, per100, unit: kind === 'ev' ? 'kWh' : 'L', liters: currLiters });
+        const cost = parsePrice(t.price);
+        map.set(t.id, { dist, per100, unit: kind === 'ev' ? 'kWh' : 'L', liters: currLiters, cost, costPerKm: cost > 0 ? cost / dist : 0 });
       }
     }
     prevByKind[kind] = t;
@@ -636,7 +637,11 @@ async function renderStats(space = currentStatsSpace) {
     const iceEntries = [...consMap.values()].filter(v => v.unit === 'L');
     const iceDist = iceEntries.reduce((acc, v) => acc + v.dist, 0);
     const iceLiters = iceEntries.reduce((acc, v) => acc + v.liters, 0);
+    const iceCostEntries = iceEntries.filter(v => v.cost > 0);
+    const iceCostSum = iceCostEntries.reduce((acc, v) => acc + v.cost, 0);
+    const iceCostDist = iceCostEntries.reduce((acc, v) => acc + v.dist, 0);
     const avgConsumption = iceDist > 0 ? (iceLiters / iceDist) * 100 : 0;
+    const avgCostPerKm = iceCostDist > 0 ? iceCostSum / iceCostDist : 0;
 
     const volTxt = evKwh > 0 && totalLiters === 0
       ? `${formatNumber(evKwh, 1)} kWh`
@@ -665,7 +670,7 @@ async function renderStats(space = currentStatsSpace) {
           ${avgConsumption > 0 ? `
           <div class="stat-card stat-card-wide">
             <span class="stat-num">📉 ${formatNumber(avgConsumption, 2)} L/100 km</span>
-            <span class="stat-lbl">Consommation moyenne estimée sur ${iceDist.toLocaleString('fr-BE')} km (${iceEntries.length} intervalle${iceEntries.length > 1 ? 's' : ''})</span>
+            <span class="stat-lbl">Consommation moyenne sur ${iceDist.toLocaleString('fr-BE')} km${avgCostPerKm > 0 ? ' • Coût moy. : ' + formatNumber(avgCostPerKm, 3) + ' €/km' : ''}</span>
           </div>` : ''}
         </div>
       </div>
@@ -943,7 +948,10 @@ function renderTickets() {
         if (ticket.notes) detailsParts.push(ticket.notes);
 
         const pills = [`<span class="fuel-pill">⛽ ${escapeHTML(getFuelTypeLabel(ticket.fuelType))}</span>`];
-        if (cons) pills.push(`<span class="cat-pill">📉 ${formatNumber(cons.per100, 2)} ${cons.unit}/100</span>`);
+        if (cons) {
+          pills.push(`<span class="cat-pill">📉 ${formatNumber(cons.per100, 2)} ${cons.unit}/100</span>`);
+          if (cons.costPerKm > 0) pills.push(`<span class="cat-pill">💶 ${formatNumber(cons.costPerKm, 3)} €/km</span>`);
+        }
         if (isProTicket(ticket)) pills.push('<span class="pro-pill">💼 Pro</span>');
         if (pages.length > 1) pills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
 
@@ -2598,6 +2606,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     const days = parseInt(document.getElementById('reminder-days').value, 10) || getReminderDays();
     downloadWarrantyReminder(currentTicket, days);
   };
+
+  const btnDuplicate = document.getElementById('btn-duplicate');
+  if (btnDuplicate) {
+    btnDuplicate.onclick = () => {
+      if (!currentTicket) return;
+      const src = currentTicket;
+      const ticketSpace = getTicketSpace(src);
+      modal.close();
+      setActiveSpace(ticketSpace);
+      resetFormState();
+      editingTicketId = null;
+
+      document.getElementById('name').value = src.name || '';
+      document.getElementById('store').value = src.store || '';
+      document.getElementById('category').value = src.category || '';
+      document.getElementById('purchase-date').valueAsDate = new Date();
+      document.getElementById('warranty-years').value = src.warrantyYears || '2';
+      document.getElementById('price').value = src.price || '';
+      document.getElementById('notes').value = src.notes || '';
+      document.getElementById('is-pro').checked = isProTicket(src);
+
+      if (ticketSpace === 'fuel') {
+        document.getElementById('fuel-type').value = (src.fuelType && FUEL_TYPES[src.fuelType]) ? src.fuelType : 'sp95_e10';
+        document.getElementById('fuel-liters').value = src.liters || '';
+        document.getElementById('fuel-price-liter').value = src.pricePerLiter || '';
+        document.getElementById('fuel-odometer').value = '';
+        updateFuelUnitLabels();
+      }
+
+      document.getElementById('form-title').textContent = ticketSpace === 'fuel'
+        ? 'Dupliquer le ticket de carburant'
+        : (ticketSpace === 'grocery' ? 'Dupliquer le ticket de courses' : 'Dupliquer le ticket de garantie');
+
+      form.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  }
 
   document.getElementById('btn-edit').onclick = () => {
     if (!currentTicket) return;
