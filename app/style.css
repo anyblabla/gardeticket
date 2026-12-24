@@ -414,13 +414,15 @@ dialog[open]::backdrop {
 form label { display: block; font-weight: 600; margin-bottom: 0.85rem; font-size: 0.95rem; }
 form input[type="text"], form input[type="date"], form input[type="number"], form select {
   width: 100%;
+  height: 46px;
   margin-top: 0.35rem;
-  padding: 0.75rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 1rem;
   background: var(--input-bg);
   color: var(--text);
+  line-height: 1.2;
 }
 
 .crop-toolbar {
