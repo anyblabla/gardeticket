@@ -98,3 +98,34 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "/users/${OWNER}/packages/container/${IMAGE_NAME}/versions/${ID}"
           done
+
+      - name: Nettoyer les anciennes images sans tag (> 7 jours, Gitea)
+        env:
+          GITEA_URL: https://gitea.blablalinux.be
+          GITEA_OWNER: blablalinux
+          IMAGE_NAME: gardeticket
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: |
+          CUTOFF=$(date -u -d '7 days ago' +"%Y-%m-%dT%H:%M:%SZ")
+          echo "🔎 Recherche des versions sans tag antérieures au $CUTOFF sur Gitea..."
+
+          VERSIONS=$(curl -sf -H "Authorization: token ${GITEA_TOKEN}" \
+            "${GITEA_URL}/api/v1/packages/${GITEA_OWNER}?type=container&limit=100" \
+            | jq -r --arg name "$IMAGE_NAME" --arg cutoff "$CUTOFF" '
+              .[] | select(
+                .name == $name
+                and (.version | startswith("sha256:"))
+                and (.created_at < $cutoff)
+              ) | .version
+            ')
+
+          if [ -z "$VERSIONS" ]; then
+            echo "✅ Aucune ancienne image sans tag à supprimer sur Gitea."
+            exit 0
+          fi
+
+          for VER in $VERSIONS; do
+            echo "🗑️ Suppression de ${IMAGE_NAME}:${VER} sur Gitea..."
+            curl -sf -X DELETE -H "Authorization: token ${GITEA_TOKEN}" \
+              "${GITEA_URL}/api/v1/packages/${GITEA_OWNER}/container/${IMAGE_NAME}/${VER}"
+          done
