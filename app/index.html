@@ -221,10 +221,16 @@
         </label>
 
         <label>
-          <span id="label-notes">Note / N° de série</span>
-          <input type="text" id="notes" placeholder="Ex : S/N 84920A">
+          <span id="label-city">Ville (optionnel)</span>
+          <input type="text" id="city" list="cities-datalist" placeholder="Ex : Namur, Dinant, Ciney...">
+          <datalist id="cities-datalist"></datalist>
         </label>
       </div>
+
+      <label>
+        <span id="label-notes">Note / N° de série</span>
+        <input type="text" id="notes" placeholder="Ex : S/N 84920A">
+      </label>
 
       <label class="checkbox-row pro-checkbox-row">
         <input type="checkbox" id="is-pro">
