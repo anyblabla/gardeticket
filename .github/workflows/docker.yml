@@ -72,3 +72,13 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.docker_tags.outputs.tags }}
+
+      - name: Nettoyer les anciennes images sans tag (GHCR)
+        uses: snok/container-retention-policy@v2
+        with:
+          image-names: gardeticket
+          cut-off: 7 days ago UTC
+          account-type: personal
+          token: ${{ secrets.GITHUB_TOKEN }}
+          keep-n-untagged: 0
+          untagged-only: true
