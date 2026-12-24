@@ -72,3 +72,29 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.docker_tags.outputs.tags }}
+
+      - name: Nettoyer les anciennes images sans tag (> 7 jours, GHCR)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          IMAGE_NAME: gardeticket
+        run: |
+          CUTOFF=$(date -u -d '7 days ago' +"%Y-%m-%dT%H:%M:%SZ")
+          echo "🔎 Recherche des versions sans tag antérieures au $CUTOFF..."
+
+          IDS=$(gh api --paginate \
+            -H "Accept: application/vnd.github+json" \
+            "/users/${OWNER}/packages/container/${IMAGE_NAME}/versions" \
+            --jq ".[] | select((.metadata.container.tags | length) == 0 and .created_at < \"${CUTOFF}\") | .id")
+
+          if [ -z "$IDS" ]; then
+            echo "✅ Aucune ancienne image sans tag à supprimer."
+            exit 0
+          fi
+
+          for ID in $IDS; do
+            echo "🗑️ Suppression de la version sans tag ID: $ID"
+            gh api --method DELETE \
+              -H "Accept: application/vnd.github+json" \
+              "/users/${OWNER}/packages/container/${IMAGE_NAME}/versions/${ID}"
+          done
