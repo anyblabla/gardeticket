@@ -1934,7 +1934,7 @@ function syncFormUIForSpace(space = currentSpace) {
     document.getElementById('label-price').textContent = 'Montant total (€)';
     document.getElementById('price').placeholder = 'Ex : 64.50';
     document.getElementById('label-notes').textContent = 'Note (optionnel)';
-    document.getElementById('notes').placeholder = 'Ex : Plein semaine, promo...';
+    document.getElementById('notes').placeholder = 'Ex : Promo, liste, remarque...';
   } else {
     document.getElementById('label-name').textContent = "Nom de l'objet *";
     nameInput.required = true;
@@ -1942,7 +1942,7 @@ function syncFormUIForSpace(space = currentSpace) {
 
     document.getElementById('label-store').textContent = 'Magasin';
     storeInput.required = false;
-    storeInput.placeholder = 'Ex : Vanden Borre, Krëfel, Aldi...';
+    storeInput.placeholder = 'Ex : Krëfel, Aldi...';
 
     document.getElementById('label-date').textContent = "Date d'achat *";
     document.getElementById('label-price').textContent = 'Prix (optionnel)';
