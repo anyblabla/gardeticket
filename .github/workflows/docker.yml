@@ -80,5 +80,4 @@ jobs:
           cut-off: 7 days ago UTC
           account-type: personal
           token: ${{ secrets.GITHUB_TOKEN }}
-          keep-n-untagged: 0
           untagged-only: true
