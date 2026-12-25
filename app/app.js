@@ -2139,9 +2139,13 @@ function extractOcrFields(text, space) {
     }
   }
   if (!result.city) {
-    const cpMatch = lines.join('\n').match(/\b([1-9]\d{3})\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'-]{2,}(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'-]{2,})?)\b/);
-    if (cpMatch) {
-      result.city = cpMatch[2].trim();
+    const noiseWords = /^(RUE|AVENUE|AV|CHAUSSEE|BOULEVARD|PLACE|TEL|TVA|BTW|EUR|TOTAL|CODE|NUM|RECU|TICKET|ARTICLES|POINTS|MERCI)$/i;
+    for (const line of lines) {
+      const cpMatch = line.match(/^([1-9]\d{3})[ \t]+([A-ZÀ-Ÿ][a-zà-ÿ'-]{2,}|[A-ZÀ-Ÿ]{3,})(?:-[A-Za-zÀ-ÿ'-]+)*$/);
+      if (cpMatch && !noiseWords.test(cpMatch[2])) {
+        result.city = cpMatch[2].trim();
+        break;
+      }
     }
   }
 
