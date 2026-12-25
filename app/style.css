@@ -1338,3 +1338,25 @@ dialog.fullscreen-viewer {
   vertical-align: middle;
   text-transform: uppercase;
 }
+
+/* Reconnaissance OCR locale à la demande (v2.20-dev) */
+.btn-ocr {
+  background: var(--primary);
+  color: #ffffff;
+}
+.btn-ocr:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.ocr-status {
+  margin: -0.35rem 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--input-bg);
+  border-left: 3px solid var(--primary);
+  font-size: 0.84rem;
+  color: var(--text);
+}
+.ocr-status.error {
+  border-left-color: var(--danger);
+}

@@ -2017,6 +2017,101 @@ function setActiveSpace(space) {
   renderTickets();
 }
 
+
+// --- OCR local à la demande (Tesseract.js, Option 2 test sur dev) ---
+let tesseractLoadPromise = null;
+function loadTesseractScript() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (tesseractLoadPromise) return tesseractLoadPromise;
+  tesseractLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.crossOrigin = 'anonymous';
+    s.onload = () => resolve(window.Tesseract);
+    s.onerror = () => {
+      tesseractLoadPromise = null;
+      reject(new Error('Impossible de charger Tesseract.js (vérifie la connexion et la CSP).'));
+    };
+    document.head.appendChild(s);
+  });
+  return tesseractLoadPromise;
+}
+
+function parseOcrAmount(raw) {
+  const cleaned = String(raw || '').replace(/\s+/g, '').replace(',', '.');
+  const val = parseFloat(cleaned);
+  return (!Number.isNaN(val) && val > 0 && val < 50000) ? val : 0;
+}
+
+function extractOcrFields(text, space) {
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  const upperText = lines.join('\n').toUpperCase();
+  const result = {};
+
+  // 1. Date (JJ/MM/AAAA, JJ-MM-AAAA, JJ.MM.AAAA ou JJ/MM/AA)
+  const dateRegex = /\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-](20\d{2}|\d{2})\b/;
+  const currentYear = new Date().getFullYear();
+  for (const line of lines) {
+    const m = line.match(dateRegex);
+    if (m) {
+      const dd = m[1].padStart(2, '0');
+      const mm = m[2].padStart(2, '0');
+      const yy = m[3].length === 2 ? `20${m[3]}` : m[3];
+      const yNum = parseInt(yy, 10);
+      if (yNum >= 2015 && yNum <= currentYear + 1) {
+        result.date = `${yy}-${mm}-${dd}`;
+        break;
+      }
+    }
+  }
+
+  // 2. Montant total (priorité stricte aux lignes contenant un mot-clé de total/paiement)
+  const priorityRe = /(TOTAL|NET\s*A\s*PAYER|A\s*PAYER|MONTANT|BANCONTACT|MASTERCARD|VISA|MAESTRO|CARTE|CB)/i;
+  const ignoreRe = /(TVA|SOUS[\s-]*TOTAL|RENDU|REMISE|ECONOMIE|POINTS|FIDELITE|BON|TICKET)/i;
+  const amountRe = /(\d{1,5}[.,]\d{2})\s*(?:€|EUR)?/g;
+
+  const candidates = [];
+  lines.forEach(line => {
+    if (ignoreRe.test(line) && !priorityRe.test(line)) return;
+    if (!priorityRe.test(line)) return;
+    const matches = [...line.matchAll(amountRe)];
+    if (matches.length > 0) {
+      const val = parseOcrAmount(matches[matches.length - 1][1]);
+      if (val > 0) candidates.push(val);
+    }
+  });
+  if (candidates.length > 0) {
+    result.total = Math.max(...candidates);
+  }
+
+  // 3. Carburant uniquement : volume (L / kWh), prix unitaire (€/L) et type
+  if (space === 'fuel') {
+    const volMatch = upperText.match(/(\d{1,3}[.,]\d{1,3})\s*(?:L|LTR|LITRE|LITRES|KWH)\b/);
+    if (volMatch) {
+      const v = parseOcrAmount(volMatch[1]);
+      if (v > 0 && v < 250) result.liters = v;
+    }
+
+    const pplMatch = upperText.match(/(\d[.,]\d{3})\s*(?:€|EUR)?\s*(?:\/\s*(?:L|KWH)|€\/L)?/);
+    if (pplMatch) {
+      const p = parseFloat(pplMatch[1].replace(',', '.'));
+      if (p >= 0.4 && p <= 4.5) result.pricePerLiter = p;
+    }
+
+    if (/\bSP\s*98\b|\bE5\b|\bSUPER\s*98\b/.test(upperText)) result.fuelType = 'sp98';
+    else if (/\bSP\s*95\b|\bE10\b|\bEUROSUPER\b/.test(upperText)) result.fuelType = 'sp95_e10';
+    else if (/\bDIESEL\b|\bB7\b|\bGAZOLE\b|\bGASOIL\b/.test(upperText)) result.fuelType = 'diesel';
+    else if (/\bGPL\b|\bLPG\b/.test(upperText)) result.fuelType = 'lpg';
+    else if (/\bE85\b|\bETHANOL\b/.test(upperText)) result.fuelType = 'e85';
+    else if (/\bKWH\b/.test(upperText)) result.fuelType = 'ev';
+  }
+
+  return result;
+}
+
 async function refreshActivePagePreview() {
   const page = formPages[activePageIndex];
   if (!page || page.mediaType !== 'image' || !page.rawImage) return;
@@ -2432,6 +2527,75 @@ document.addEventListener('DOMContentLoaded', async () => {
     page.rotation = (page.rotation + 90) % 360;
     refreshActivePagePreview();
   };
+
+  // Reconnaissance OCR locale à la demande (v2.20-dev)
+  const btnOcr = document.getElementById('btn-ocr');
+  const ocrStatus = document.getElementById('ocr-status');
+  if (btnOcr && ocrStatus) {
+    btnOcr.onclick = async () => {
+      const page = formPages[activePageIndex];
+      if (!page || page.mediaType !== 'image') return;
+
+      btnOcr.disabled = true;
+      ocrStatus.classList.remove('hidden', 'error');
+      ocrStatus.textContent = '⏳ Chargement du moteur OCR...';
+
+      try {
+        const Tesseract = await loadTesseractScript();
+        const res = await Tesseract.recognize(page.data, 'fra', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              ocrStatus.textContent = `🔍 Lecture du ticket... ${Math.round(m.progress * 100)} %`;
+            } else if (m.status === 'loading language traineddata') {
+              ocrStatus.textContent = '⏳ Téléchargement du pack français...';
+            }
+          }
+        });
+
+        const found = extractOcrFields(res.data ? res.data.text : '', currentSpace);
+        const filled = [];
+
+        if (found.date) {
+          document.getElementById('purchase-date').value = found.date;
+          filled.push('date');
+        }
+        const priceEl = document.getElementById('price');
+        if (found.total && !priceEl.value) {
+          priceEl.value = found.total.toFixed(2);
+          filled.push(`total (${found.total.toFixed(2)} €)`);
+        }
+        if (currentSpace === 'fuel') {
+          if (found.fuelType) {
+            document.getElementById('fuel-type').value = found.fuelType;
+            updateFuelUnitLabels();
+            filled.push('type carburant');
+          }
+          const litersEl = document.getElementById('fuel-liters');
+          if (found.liters && !litersEl.value) {
+            litersEl.value = found.liters.toFixed(2);
+            filled.push(`volume (${found.liters.toFixed(2)})`);
+          }
+          const pplEl = document.getElementById('fuel-price-liter');
+          if (found.pricePerLiter && !pplEl.value) {
+            pplEl.value = found.pricePerLiter.toFixed(3);
+            filled.push(`prix/L (${found.pricePerLiter.toFixed(3)} €)`);
+          }
+        }
+
+        if (filled.length > 0) {
+          ocrStatus.textContent = `✅ Prérempli : ${filled.join(', ')}. Vérifie avant d'enregistrer.`;
+        } else {
+          ocrStatus.textContent = 'ℹ️ Aucune donnée fiable détectée. Vérifie que le ticket est bien droit et net (Scanner N&B recommandé).';
+        }
+      } catch (err) {
+        ocrStatus.classList.add('error');
+        ocrStatus.textContent = `❌ ${err && err.message ? err.message : 'Erreur lors de la lecture OCR.'}`;
+      } finally {
+        btnOcr.disabled = false;
+      }
+    };
+  }
+
 
   // Calcul automatique carburant (2 valeurs remplies -> la 3e calculée)
   document.getElementById('fuel-type').onchange = () => updateFuelUnitLabels();
