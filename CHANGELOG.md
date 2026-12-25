@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.19.2] - 2026-12-25
+
+### Ajouté
+- **Lien « Soutenir »** : accès direct vers la page de dons (`https://blablalinux.be/soutenir/`) dans le menu `☰ Menu` et dans le pied de page de l'application et du mode d'emploi.
+
+### Technique
+- Mise à jour de `APP_VERSION` (`2.19.2`), des paramètres de cache `?v=2.19.2` et du cache PWA dans `app/sw.js`.
+
 ## [2.19] - 2026-12-22
 
 ### Ajouté
