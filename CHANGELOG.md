@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.21-dev] - En cours
+
+### Ajouté
+- *Aucune nouvelle fonctionnalité pour l'instant.*
+
+## [2.20] - 2026-12-25
+
+### Ajouté
+- **Lecture automatique (OCR)** : bouton *Lire (OCR)* dans la barre d'outils des photos (Tesseract.js chargé à la demande, traitement local dans le navigateur) pour préremplir la date, le montant total, le magasin et la ville déjà connus, ainsi que les infos carburant.
+- **Duplication de ticket** : bouton *Dupliquer* dans la fiche d'un ticket pour préremplir rapidement un nouveau plein, ticket de courses ou garantie (date du jour, sans photo).
+- **Coût au kilomètre (€/km)** : affichage du coût par km sur chaque plein calculable et de la moyenne dans les *Stats* carburant.
+
+### Modifié
+- **Mode d'emploi (`aide.html`)** : ajout d'une section complète dédiée à l'OCR (fonctionnement, champs détectés, limites et conseils) au tutoiement et placée avant *Code source et auto-hébergement*.
+- **Notes de version** : suppression du doublon du lien *Soutenir* (déjà listé en `v2.19.2`).
+
+### Corrigé
+- **OCR** : correspondance stricte par mot entier pour les magasins et villes connus (fini les faux positifs comme *Action* sur un ticket *Lidl*), suppression du repli code postal qui inventait des villes illisibles, assouplissement des séparateurs de date (espaces/virgules) et effacement du bandeau `#ocr-status` à la réinitialisation ou à l'ouverture d'un autre ticket.
+
 ## [2.19.2] - 2026-12-25
 
 ### Ajouté
