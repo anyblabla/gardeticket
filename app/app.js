@@ -1,4 +1,4 @@
-const APP_VERSION = '2.19.2';
+const APP_VERSION = '2.20-dev';
 const MAX_PAGES_PER_TICKET = 6;
 const THEME_COLORS = {
   teal: '#1C7176',
@@ -53,7 +53,8 @@ function computeFuelConsumptionMap(fuelTickets) {
       const dist = currOdo - Number(prev.odometer);
       if (dist > 0 && dist < 5000) {
         const per100 = (currLiters / dist) * 100;
-        map.set(t.id, { dist, per100, unit: kind === 'ev' ? 'kWh' : 'L', liters: currLiters });
+        const cost = parsePrice(t.price);
+        map.set(t.id, { dist, per100, unit: kind === 'ev' ? 'kWh' : 'L', liters: currLiters, cost, costPerKm: cost > 0 ? cost / dist : 0 });
       }
     }
     prevByKind[kind] = t;
@@ -645,7 +646,11 @@ async function renderStats(space = currentStatsSpace) {
     const iceEntries = [...consMap.values()].filter(v => v.unit === 'L');
     const iceDist = iceEntries.reduce((acc, v) => acc + v.dist, 0);
     const iceLiters = iceEntries.reduce((acc, v) => acc + v.liters, 0);
+    const iceCostEntries = iceEntries.filter(v => v.cost > 0);
+    const iceCostSum = iceCostEntries.reduce((acc, v) => acc + v.cost, 0);
+    const iceCostDist = iceCostEntries.reduce((acc, v) => acc + v.dist, 0);
     const avgConsumption = iceDist > 0 ? (iceLiters / iceDist) * 100 : 0;
+    const avgCostPerKm = iceCostDist > 0 ? iceCostSum / iceCostDist : 0;
 
     const volTxt = evKwh > 0 && totalLiters === 0
       ? `${formatNumber(evKwh, 1)} kWh`
@@ -674,7 +679,7 @@ async function renderStats(space = currentStatsSpace) {
           ${avgConsumption > 0 ? `
           <div class="stat-card stat-card-wide">
             <span class="stat-num">📉 ${formatNumber(avgConsumption, 2)} L/100 km</span>
-            <span class="stat-lbl">Consommation moyenne estimée sur ${iceDist.toLocaleString('fr-BE')} km (${iceEntries.length} intervalle${iceEntries.length > 1 ? 's' : ''})</span>
+            <span class="stat-lbl">Consommation moyenne sur ${iceDist.toLocaleString('fr-BE')} km${avgCostPerKm > 0 ? ' • Coût moy. : ' + formatNumber(avgCostPerKm, 3) + ' €/km' : ''}</span>
           </div>` : ''}
         </div>
       </div>
@@ -956,7 +961,10 @@ function renderTickets() {
         if (ticket.notes) detailsParts.push(ticket.notes);
 
         const pills = [`<span class="fuel-pill">⛽ ${escapeHTML(getFuelTypeLabel(ticket.fuelType))}</span>`];
-        if (cons) pills.push(`<span class="cat-pill">📉 ${formatNumber(cons.per100, 2)} ${cons.unit}/100</span>`);
+        if (cons) {
+          pills.push(`<span class="cat-pill">📉 ${formatNumber(cons.per100, 2)} ${cons.unit}/100</span>`);
+          if (cons.costPerKm > 0) pills.push(`<span class="cat-pill">💶 ${formatNumber(cons.costPerKm, 3)} €/km</span>`);
+        }
         if (isProTicket(ticket)) pills.push('<span class="pro-pill">💼 Pro</span>');
         if (pages.length > 1) pills.push(`<span class="pages-pill">📑 ${pages.length} pages</span>`);
 
@@ -1970,6 +1978,12 @@ function resetFormState() {
   document.getElementById('auto-crop').checked = true;
   document.getElementById('bw-filter').checked = true;
   setManualSlidersValues(null);
+  const ocrStatusReset = document.getElementById('ocr-status');
+  if (ocrStatusReset) {
+    ocrStatusReset.classList.add('hidden');
+    ocrStatusReset.classList.remove('error');
+    ocrStatusReset.textContent = '';
+  }
   renderFormPagesUI();
 }
 
@@ -2007,6 +2021,128 @@ function setActiveSpace(space) {
   }
   resetFormState();
   renderTickets();
+}
+
+
+// --- OCR local à la demande (Tesseract.js, Option 2 test sur dev) ---
+let tesseractLoadPromise = null;
+function loadTesseractScript() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (tesseractLoadPromise) return tesseractLoadPromise;
+  tesseractLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.crossOrigin = 'anonymous';
+    s.onload = () => resolve(window.Tesseract);
+    s.onerror = () => {
+      tesseractLoadPromise = null;
+      reject(new Error('Impossible de charger Tesseract.js (vérifie la connexion et la CSP).'));
+    };
+    document.head.appendChild(s);
+  });
+  return tesseractLoadPromise;
+}
+
+function parseOcrAmount(raw) {
+  const cleaned = String(raw || '').replace(/\s+/g, '').replace(',', '.');
+  const val = parseFloat(cleaned);
+  return (!Number.isNaN(val) && val > 0 && val < 50000) ? val : 0;
+}
+
+function extractOcrFields(text, space) {
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  const upperText = lines.join('\n').toUpperCase();
+  const result = {};
+
+  // 1. Date (JJ/MM/AAAA, JJ-MM-AAAA, JJ.MM.AAAA ou JJ/MM/AA)
+  const dateRegex = /\b(0?[1-9]|[12]\d|3[01])\s*[\/.\-,]\s*(0?[1-9]|1[0-2])\s*[\/.\-,]\s*(20\d{2}|\d{2})\b/;
+  const currentYear = new Date().getFullYear();
+  for (const line of lines) {
+    const m = line.match(dateRegex);
+    if (m) {
+      const dd = m[1].padStart(2, '0');
+      const mm = m[2].padStart(2, '0');
+      const yy = m[3].length === 2 ? `20${m[3]}` : m[3];
+      const yNum = parseInt(yy, 10);
+      if (yNum >= 2015 && yNum <= currentYear + 1) {
+        result.date = `${yy}-${mm}-${dd}`;
+        break;
+      }
+    }
+  }
+
+  // 2. Montant total (priorité stricte aux lignes contenant un mot-clé de total/paiement)
+  const priorityRe = /(TOTAL|NET\s*A\s*PAYER|A\s*PAYER|MONTANT|BANCONTACT|MASTERCARD|VISA|MAESTRO|CARTE|CB)/i;
+  const ignoreRe = /(TVA|SOUS[\s-]*TOTAL|RENDU|REMISE|ECONOMIE|POINTS|FIDELITE|BON|TICKET)/i;
+  const amountRe = /(\d{1,5}[.,]\d{2})\s*(?:€|EUR)?/g;
+
+  const candidates = [];
+  lines.forEach(line => {
+    if (ignoreRe.test(line) && !priorityRe.test(line)) return;
+    if (!priorityRe.test(line)) return;
+    const matches = [...line.matchAll(amountRe)];
+    if (matches.length > 0) {
+      const val = parseOcrAmount(matches[matches.length - 1][1]);
+      if (val > 0) candidates.push(val);
+    }
+  });
+  if (candidates.length > 0) {
+    result.total = Math.max(...candidates);
+  }
+
+  // 3. Carburant uniquement : volume (L / kWh), prix unitaire (€/L) et type
+  if (space === 'fuel') {
+    const volMatch = upperText.match(/(\d{1,3}[.,]\d{1,3})\s*(?:L|LTR|LITRE|LITRES|KWH)\b/);
+    if (volMatch) {
+      const v = parseOcrAmount(volMatch[1]);
+      if (v > 0 && v < 250) result.liters = v;
+    }
+
+    const pplMatch = upperText.match(/(\d[.,]\d{3})\s*(?:€|EUR)?\s*(?:\/\s*(?:L|KWH)|€\/L)?/);
+    if (pplMatch) {
+      const p = parseFloat(pplMatch[1].replace(',', '.'));
+      if (p >= 0.4 && p <= 4.5) result.pricePerLiter = p;
+    }
+
+    if (/\bSP\s*98\b|\bE5\b|\bSUPER\s*98\b/.test(upperText)) result.fuelType = 'sp98';
+    else if (/\bSP\s*95\b|\bE10\b|\bEUROSUPER\b/.test(upperText)) result.fuelType = 'sp95_e10';
+    else if (/\bDIESEL\b|\bB7\b|\bGAZOLE\b|\bGASOIL\b/.test(upperText)) result.fuelType = 'diesel';
+    else if (/\bGPL\b|\bLPG\b/.test(upperText)) result.fuelType = 'lpg';
+    else if (/\bE85\b|\bETHANOL\b/.test(upperText)) result.fuelType = 'e85';
+    else if (/\bKWH\b/.test(upperText)) result.fuelType = 'ev';
+  }
+
+  // 4. Magasin connu (comparaison stricte avec les suggestions existantes)
+  const storeOptions = [...document.querySelectorAll('#stores-datalist option')]
+    .map(o => o.value.trim())
+    .filter(s => s.length >= 3)
+    .sort((a, b) => b.length - a.length);
+  const escapeRe = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const s of storeOptions) {
+    const storeRe = new RegExp(`(?:^|[^A-ZÀ-Ÿ0-9])${escapeRe(s.toUpperCase())}(?:$|[^A-ZÀ-Ÿ0-9])`);
+    if (storeRe.test(upperText)) {
+      result.store = s;
+      break;
+    }
+  }
+
+  // 5. Ville connue ou code postal belge + ville (ex : 5000 Namur)
+  const cityOptions = [...document.querySelectorAll('#cities-datalist option')]
+    .map(o => o.value.trim())
+    .filter(c => c.length >= 3)
+    .sort((a, b) => b.length - a.length);
+  for (const c of cityOptions) {
+    const cityRe = new RegExp(`(?:^|[^A-ZÀ-Ÿ0-9])${escapeRe(c.toUpperCase())}(?:$|[^A-ZÀ-Ÿ0-9])`);
+    if (cityRe.test(upperText)) {
+      result.city = c;
+      break;
+    }
+  }
+
+  return result;
 }
 
 async function refreshActivePagePreview() {
@@ -2425,6 +2561,85 @@ document.addEventListener('DOMContentLoaded', async () => {
     refreshActivePagePreview();
   };
 
+  // Reconnaissance OCR locale à la demande (v2.20-dev)
+  const btnOcr = document.getElementById('btn-ocr');
+  const ocrStatus = document.getElementById('ocr-status');
+  if (btnOcr && ocrStatus) {
+    btnOcr.onclick = async () => {
+      const page = formPages[activePageIndex];
+      if (!page || page.mediaType !== 'image') return;
+
+      btnOcr.disabled = true;
+      ocrStatus.classList.remove('hidden', 'error');
+      ocrStatus.textContent = '⏳ Chargement du moteur OCR...';
+
+      try {
+        const Tesseract = await loadTesseractScript();
+        const res = await Tesseract.recognize(page.data, 'fra', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              ocrStatus.textContent = `🔍 Lecture du ticket... ${Math.round(m.progress * 100)} %`;
+            } else if (m.status === 'loading language traineddata') {
+              ocrStatus.textContent = '⏳ Téléchargement du pack français...';
+            }
+          }
+        });
+
+        const found = extractOcrFields(res.data ? res.data.text : '', currentSpace);
+        const filled = [];
+
+        const storeEl = document.getElementById('store');
+        if (found.store && !storeEl.value) {
+          storeEl.value = found.store;
+          filled.push(`magasin (${found.store})`);
+        }
+        const cityEl = document.getElementById('city');
+        if (found.city && !cityEl.value) {
+          cityEl.value = found.city;
+          filled.push(`ville (${found.city})`);
+        }
+        if (found.date) {
+          document.getElementById('purchase-date').value = found.date;
+          filled.push('date');
+        }
+        const priceEl = document.getElementById('price');
+        if (found.total && !priceEl.value) {
+          priceEl.value = found.total.toFixed(2);
+          filled.push(`total (${found.total.toFixed(2)} €)`);
+        }
+        if (currentSpace === 'fuel') {
+          if (found.fuelType) {
+            document.getElementById('fuel-type').value = found.fuelType;
+            updateFuelUnitLabels();
+            filled.push('type carburant');
+          }
+          const litersEl = document.getElementById('fuel-liters');
+          if (found.liters && !litersEl.value) {
+            litersEl.value = found.liters.toFixed(2);
+            filled.push(`volume (${found.liters.toFixed(2)})`);
+          }
+          const pplEl = document.getElementById('fuel-price-liter');
+          if (found.pricePerLiter && !pplEl.value) {
+            pplEl.value = found.pricePerLiter.toFixed(3);
+            filled.push(`prix/L (${found.pricePerLiter.toFixed(3)} €)`);
+          }
+        }
+
+        if (filled.length > 0) {
+          ocrStatus.textContent = `✅ Prérempli : ${filled.join(', ')}. Vérifie avant d'enregistrer.`;
+        } else {
+          ocrStatus.textContent = 'ℹ️ Aucune donnée fiable détectée. Vérifie que le ticket est bien droit et net (Scanner N&B recommandé).';
+        }
+      } catch (err) {
+        ocrStatus.classList.add('error');
+        ocrStatus.textContent = `❌ ${err && err.message ? err.message : 'Erreur lors de la lecture OCR.'}`;
+      } finally {
+        btnOcr.disabled = false;
+      }
+    };
+  }
+
+
   // Calcul automatique carburant (2 valeurs remplies -> la 3e calculée)
   document.getElementById('fuel-type').onchange = () => updateFuelUnitLabels();
   const autoCalcFuel = (changedField) => {
@@ -2628,6 +2843,44 @@ document.addEventListener('DOMContentLoaded', async () => {
     downloadWarrantyReminder(currentTicket, days);
   };
 
+  const btnDuplicate = document.getElementById('btn-duplicate');
+  if (btnDuplicate) {
+    btnDuplicate.onclick = () => {
+      if (!currentTicket) return;
+      const src = currentTicket;
+      const ticketSpace = getTicketSpace(src);
+      document.getElementById('modal-ticket').close();
+      setActiveSpace(ticketSpace);
+      resetFormState();
+      editingTicketId = null;
+
+      document.getElementById('name').value = src.name || '';
+      document.getElementById('store').value = src.store || '';
+      document.getElementById('city').value = src.city || '';
+      document.getElementById('category').value = src.category || '';
+      document.getElementById('purchase-date').valueAsDate = new Date();
+      document.getElementById('warranty-years').value = src.warrantyYears || '2';
+      document.getElementById('price').value = src.price || '';
+      document.getElementById('notes').value = src.notes || '';
+      document.getElementById('is-pro').checked = isProTicket(src);
+
+      if (ticketSpace === 'fuel') {
+        document.getElementById('fuel-type').value = (src.fuelType && FUEL_TYPES[src.fuelType]) ? src.fuelType : 'sp95_e10';
+        document.getElementById('fuel-liters').value = src.liters || '';
+        document.getElementById('fuel-price-liter').value = src.pricePerLiter || '';
+        document.getElementById('fuel-odometer').value = '';
+        updateFuelUnitLabels();
+      }
+
+      document.getElementById('form-title').textContent = ticketSpace === 'fuel'
+        ? 'Dupliquer le ticket de carburant'
+        : (ticketSpace === 'grocery' ? 'Dupliquer le ticket de courses' : 'Dupliquer le ticket de garantie');
+
+      form.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  }
+
   document.getElementById('btn-edit').onclick = () => {
     if (!currentTicket) return;
     document.getElementById('modal-ticket').close();
@@ -2639,6 +2892,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     editingTicketId = currentTicket.id;
     syncFormUIForSpace(ticketSpace);
+    const ocrStatusEdit = document.getElementById('ocr-status');
+    if (ocrStatusEdit) {
+      ocrStatusEdit.classList.add('hidden');
+      ocrStatusEdit.classList.remove('error');
+      ocrStatusEdit.textContent = '';
+    }
 
     document.getElementById('form-title').textContent = ticketSpace === 'fuel'
       ? 'Modifier le ticket de carburant'
