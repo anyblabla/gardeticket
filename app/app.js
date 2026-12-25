@@ -2052,7 +2052,7 @@ function extractOcrFields(text, space) {
   const result = {};
 
   // 1. Date (JJ/MM/AAAA, JJ-MM-AAAA, JJ.MM.AAAA ou JJ/MM/AA)
-  const dateRegex = /\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-](20\d{2}|\d{2})\b/;
+  const dateRegex = /\b(0?[1-9]|[12]\d|3[01])\s*[\/.\-,]\s*(0?[1-9]|1[0-2])\s*[\/.\-,]\s*(20\d{2}|\d{2})\b/;
   const currentYear = new Date().getFullYear();
   for (const line of lines) {
     const m = line.match(dateRegex);
