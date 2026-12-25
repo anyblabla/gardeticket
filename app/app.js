@@ -1978,6 +1978,12 @@ function resetFormState() {
   document.getElementById('auto-crop').checked = true;
   document.getElementById('bw-filter').checked = true;
   setManualSlidersValues(null);
+  const ocrStatusReset = document.getElementById('ocr-status');
+  if (ocrStatusReset) {
+    ocrStatusReset.classList.add('hidden');
+    ocrStatusReset.classList.remove('error');
+    ocrStatusReset.textContent = '';
+  }
   renderFormPagesUI();
 }
 
@@ -2889,6 +2895,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     editingTicketId = currentTicket.id;
     syncFormUIForSpace(ticketSpace);
+    const ocrStatusEdit = document.getElementById('ocr-status');
+    if (ocrStatusEdit) {
+      ocrStatusEdit.classList.add('hidden');
+      ocrStatusEdit.classList.remove('error');
+      ocrStatusEdit.textContent = '';
+    }
 
     document.getElementById('form-title').textContent = ticketSpace === 'fuel'
       ? 'Modifier le ticket de carburant'
