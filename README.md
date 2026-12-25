@@ -8,6 +8,7 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 > - 🇬🇧 **English :** [wiki.blablalinux.be/en/gardeticket](https://wiki.blablalinux.be/en/gardeticket)
 
 - 🗂️ Trois espaces séparés : **🛡️ Garanties** (appareils et factures garantis classables par catégorie avec filtres combinés), **🛒 Courses** (tickets de supermarché avec budget mensuel et nettoyage +3 mois) et **⛽ Carburant** (pleins avec type de carburant, litres/kWh, prix unitaire à 3 décimales, compteur km, calcul automatique à la pompe, consommation L/100 km, budget mensuel et nettoyage +3 mois)
+- 🔍 **Lecture automatique (OCR)** : bouton *Lire (OCR)* sur les photos de tickets pour préremplir localement la date, le total, le magasin et la ville déjà connus (et les infos carburant) via Tesseract.js chargé à la demande
 - 📑 **Tickets multi-pages** : jusqu'à 6 photos ou factures PDF par achat (recadrage et rotation par page, navigation plein écran et partage groupé)
 - 📷 Photo du ticket (recadrage automatique et filtre scanner N&B activés par défaut) ou facture PDF
 - 📄 **Export PDF récapitulatif SAV** (`📄 Dossier PDF`) : génération 100 % locale d'un dossier A4 aux couleurs du thème avec les infos de garantie, le numéro de série et tous les justificatifs
@@ -65,7 +66,7 @@ docker compose up -d
 #### 🏷️ Tags Docker disponibles
 
 - `:latest` — Dernière version stable recommandée (branche `main`).
-- `:2.19` (ou `:v2.19`) — Version précise, idéale pour figer son installation et éviter les mises à jour automatiques.
+- `:2.20` (ou `:v2.20`) — Version précise, idéale pour figer son installation et éviter les mises à jour automatiques.
 - `:dev` — Version de développement (branche `dev`). Elle contient les nouveautés en cours de test et peut être instable : à réserver aux tests, pas à un usage quotidien.
 
 Pour tester la branche `dev` dans ton `docker-compose.yml`, remplace simplement `:latest` par `:dev` (en gardant le mapping `"8080:80"`).
@@ -173,7 +174,7 @@ sudo bash deploy/install.sh --update
 
 - **HTTPS obligatoire** : sans lui, le service worker et l'installation en application ne fonctionnent pas.
 - **Publier à la racine d'un domaine ou sous-domaine** : `manifest.json` et `sw.js` utilisent des chemins absolus (`/`, `/icon-192.png`…).
-- **CSP stricte** (`script-src 'self'`) : pas de JavaScript inline dans les pages, d'où le fichier `theme-init.js`. Pas de `onclick="…"` non plus.
+- **CSP adaptée pour l'OCR** : pas de JavaScript inline dans les pages (`theme-init.js`, aucun `onclick="…"`), mais le chargement à la demande de Tesseract.js nécessite `'wasm-unsafe-eval'`, `blob:`, `https://cdn.jsdelivr.net` (`script-src`, `worker-src`, `connect-src`) et `https://tessdata.projectnaptha.com` (`connect-src`).
 - **Mobile uniquement** : détection par User-Agent, donc contournable ; l'exception `Uptime-Kuma` laisse passer la supervision.
 - Le vhost envoie `Cache-Control: no-cache` pour que les mises à jour soient bien récupérées.
 
