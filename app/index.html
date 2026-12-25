@@ -310,7 +310,7 @@
   <footer>
     <p>🔒 <strong>100 % privé :</strong> tes tickets ne quittent jamais ton téléphone et ne sont envoyés sur aucun serveur.</p>
     <p id="footer-backup-status">💡 Pense à cliquer sur <strong>Sauvegarder</strong> de temps en temps : vider les données de ton navigateur efface tes tickets.</p>
-    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <a href="https://blablalinux.be/soutenir/" target="_blank" rel="noopener">Soutenir</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.20</button></p>
+    <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <a href="https://blablalinux.be/soutenir/" target="_blank" rel="noopener">Soutenir</a> • <button type="button" id="btn-version-footer" class="btn-link-version">v2.20-dev</button></p>
   </footer>
 
   <!-- Modale pour afficher le ticket ou PDF en grand -->
@@ -406,12 +406,16 @@
       <p>Voici ce qu'apporte la version de développement de GardeTicket :</p>
       <ul class="roadmap-list changelog-list">
         <li>
+          <strong>🔍 Lecture automatique (OCR)</strong>
+          <span>Nouveau bouton <em>Lire (OCR)</em> dans la barre d'outils des photos pour préremplir la date, le montant total, le magasin et la ville déjà connus (et les infos carburant). Traitement 100 % local dans le navigateur.</span>
+        </li>
+        <li>
           <strong>❤️ Lien « Soutenir »</strong>
           <span>Ajout d'un accès direct vers la page de soutien (<a href="https://blablalinux.be/soutenir/" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600;">blablalinux.be/soutenir</a>) dans le menu ☰ <em>Menu</em> et dans le pied de page.</span>
         </li>
         <li>
           <strong>🧪 Badge « DEV »</strong>
-          <span>Pastille orange <em>DEV</em> à côté du titre et version <code>v2.20</code> en pied de page pour distinguer immédiatement l'instance de test de la production.</span>
+          <span>Pastille orange <em>DEV</em> à côté du titre et version <code>v2.20-dev</code> en pied de page pour distinguer immédiatement l'instance de test de la production.</span>
         </li>
         <li>
           <strong>📋 Duplication de ticket</strong>
@@ -423,62 +427,62 @@
         </li>
       </ul>
       <details class="old-versions">
-        <summary>Versions précédentes (v2.20 à v2.20)</summary>
+        <summary>Versions précédentes (v2.19.2 à v2.1)</summary>
         <ul class="roadmap-list">
           <li>
-            <strong>❤️ Lien « Soutenir » (v2.20)</strong>
+            <strong>❤️ Lien « Soutenir » (v2.19.2)</strong>
             <span>Accès direct vers la page de soutien dans le menu ☰ <em>Menu</em> et le pied de page.</span>
           </li>
           <li>
-            <strong>🏙️ Champ « Ville » &amp; ergonomie mobile (v2.20)</strong>
+            <strong>🏙️ Champ « Ville » &amp; ergonomie mobile (v2.19.1)</strong>
             <span>Ajout du champ optionnel <em>Ville</em> (avec suggestions et recherche), affichage propre des champs optionnels renseignés (libellé, ville, note) sur chaque ticket, placeholders raccourcis et hauteur uniforme des champs sur mobile.</span>
           </li>
           <li>
-            <strong>⛽ Espace « Carburant », L/100 km &amp; favicon SVG (v2.20)</strong>
+            <strong>⛽ Espace « Carburant », L/100 km &amp; favicon SVG (v2.19)</strong>
             <span>Nouvel onglet carburant (SP95-E10, SP98, Diesel, GPL, E85, Électrique kWh), calcul automatique à la pompe, consommation moyenne (L/100 km), onglet <em>Stats</em> et export CSV dédiés, plus favicon SVG plein cadre.</span>
           </li>
           <li>
-            <strong>🛒 Icône uniforme et bordures assorties (v2.20)</strong>
+            <strong>🛒 Icône uniforme et bordures assorties (v2.18)</strong>
             <span>Tous les tickets de courses affichent l'icône 🛒 <em></em> et suivent la couleur principale du thème actif.</span>
           </li>
           <li>
-            <strong>☰ En-tête allégé &amp; 💼 Tickets professionnels (v2.20)</strong>
+            <strong>☰ En-tête allégé &amp; 💼 Tickets professionnels (v2.17)</strong>
             <span>Menu déroulant ☰ <em>Menu</em>, fermeture auto de la palette, badge 💼 <em> Pro</em>, filtre <em>Tous / Perso / Pro</em>, sous-total pro dans les <em>Stats</em> et colonne <em>Pro</em> dans l'export CSV.</span>
           </li>
           <li>
-            <strong>⏰ Rappel personnalisable &amp; Export CSV (v2.20)</strong>
+            <strong>⏰ Rappel personnalisable &amp; Export CSV (v2.16)</strong>
             <span>Choix 15, 30 ou 60 jours avant fin de garantie et export CSV des dépenses.</span>
           </li>
           <li>
-            <strong>🔤 Noms de fichiers exportés avec accents lisibles (v2.20)</strong>
+            <strong>🔤 Noms de fichiers exportés avec accents lisibles (v2.15)</strong>
             <span>Conversion propre des accents dans les exports PDF, rappels <code>.ics</code> et partages.</span>
           </li>
           <li>
-            <strong>📄 Export PDF récapitulatif SAV (v2.20)</strong>
+            <strong>📄 Export PDF récapitulatif SAV (v2.14)</strong>
             <span>Dossier PDF A4 complet généré 100 % localement.</span>
           </li>
           <li>
-            <strong>📑 Tickets multi-pages jusqu'à 6 pages (v2.20)</strong>
+            <strong>📑 Tickets multi-pages jusqu'à 6 pages (v2.13)</strong>
             <span>Plusieurs photos ou PDF par achat avec recadrage indépendant et partage groupé.</span>
           </li>
           <li>
-            <strong>🗂️ Catégories de garanties &amp; filtres combinés (v2.20)</strong>
+            <strong>🗂️ Catégories de garanties &amp; filtres combinés (v2.12)</strong>
             <span>Classement par catégorie avec compteurs dynamiques et stats par catégorie.</span>
           </li>
           <li>
-            <strong>📊 Statistiques courses &amp; onglets dédiés (v2.20)</strong>
+            <strong>📊 Statistiques courses &amp; onglets dédiés (v2.11)</strong>
             <span>Moyenne mensuelle, panier moyen, plus gros ticket et évolution mois par mois.</span>
           </li>
           <li>
-            <strong>🔔 Compteur et rappel de sauvegarde (v2.20)</strong>
+            <strong>🔔 Compteur et rappel de sauvegarde (v2.10)</strong>
             <span>Pastilles chiffrées et rappel doux après 5 modifications ou 30 jours.</span>
           </li>
           <li>
-            <strong>🛒 Espace Courses &amp; Scanner N&amp;B par défaut (v2.20)</strong>
+            <strong>🛒 Espace Courses &amp; Scanner N&amp;B par défaut (v2.9)</strong>
             <span>Budget mensuel dédié et nettoyage des tickets de plus de 3 mois.</span>
           </li>
           <li>
-            <strong>📊 Statistiques (v2.20) • Wiki (v2.20) • Cloud (v2.20) • Rappels .ics (v2.20) • Thèmes (v2.20) • Auto-update (v2.20) • Scanner N&amp;B (v2.20)</strong>
+            <strong>📊 Statistiques (v2.8) • Wiki (v2.7) • Cloud (v2.6) • Rappels .ics (v2.4) • Thèmes (v2.3) • Auto-update (v2.2) • Scanner N&amp;B (v2.1)</strong>
             <span>Toutes les fonctionnalités précédentes restent incluses.</span>
           </li>
         </ul>
@@ -493,7 +497,7 @@
   <dialog id="modal-roadmap">
     <div class="modal-content">
       <h3>🚀 Prochaines fonctionnalités</h3>
-      <p>Toutes les fonctionnalités prévues sur la feuille de route sont désormais disponibles dans GardeTicket v2.20 🎉</p>
+      <p>Toutes les fonctionnalités prévues sur la feuille de route sont désormais disponibles dans GardeTicket v2.19 🎉</p>
       <p>Si tu as une idée ou un besoin particulier, n'hésite pas à ouvrir une proposition sur le dépôt GitHub ou Gitea.</p>
       <div class="modal-buttons">
         <button type="button" id="btn-close-roadmap" class="btn-primary">Fermer</button>
