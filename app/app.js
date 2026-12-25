@@ -2109,6 +2109,36 @@ function extractOcrFields(text, space) {
     else if (/\bKWH\b/.test(upperText)) result.fuelType = 'ev';
   }
 
+  // 4. Magasin connu (comparaison stricte avec les suggestions existantes)
+  const storeOptions = [...document.querySelectorAll('#stores-datalist option')]
+    .map(o => o.value.trim())
+    .filter(s => s.length >= 3)
+    .sort((a, b) => b.length - a.length);
+  for (const s of storeOptions) {
+    if (upperText.includes(s.toUpperCase())) {
+      result.store = s;
+      break;
+    }
+  }
+
+  // 5. Ville connue ou code postal belge + ville (ex : 5000 Namur)
+  const cityOptions = [...document.querySelectorAll('#cities-datalist option')]
+    .map(o => o.value.trim())
+    .filter(c => c.length >= 3)
+    .sort((a, b) => b.length - a.length);
+  for (const c of cityOptions) {
+    if (upperText.includes(c.toUpperCase())) {
+      result.city = c;
+      break;
+    }
+  }
+  if (!result.city) {
+    const cpMatch = lines.join('\n').match(/\b([1-9]\d{3})\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'-]{2,}(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'-]{2,})?)\b/);
+    if (cpMatch) {
+      result.city = cpMatch[2].trim();
+    }
+  }
+
   return result;
 }
 
@@ -2555,6 +2585,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const found = extractOcrFields(res.data ? res.data.text : '', currentSpace);
         const filled = [];
 
+        const storeEl = document.getElementById('store');
+        if (found.store && !storeEl.value) {
+          storeEl.value = found.store;
+          filled.push(`magasin (${found.store})`);
+        }
+        const cityEl = document.getElementById('city');
+        if (found.city && !cityEl.value) {
+          cityEl.value = found.city;
+          filled.push(`ville (${found.city})`);
+        }
         if (found.date) {
           document.getElementById('purchase-date').value = found.date;
           filled.push('date');
