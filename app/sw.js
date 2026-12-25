@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gardeticket-v64';
+const CACHE_NAME = 'gardeticket-v65';
 const ASSETS = [
   './',
   './index.html',
