@@ -2120,8 +2120,10 @@ function extractOcrFields(text, space) {
     .map(o => o.value.trim())
     .filter(s => s.length >= 3)
     .sort((a, b) => b.length - a.length);
+  const escapeRe = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const s of storeOptions) {
-    if (upperText.includes(s.toUpperCase())) {
+    const storeRe = new RegExp(`(?:^|[^A-ZÀ-Ÿ0-9])${escapeRe(s.toUpperCase())}(?:$|[^A-ZÀ-Ÿ0-9])`);
+    if (storeRe.test(upperText)) {
       result.store = s;
       break;
     }
@@ -2133,7 +2135,8 @@ function extractOcrFields(text, space) {
     .filter(c => c.length >= 3)
     .sort((a, b) => b.length - a.length);
   for (const c of cityOptions) {
-    if (upperText.includes(c.toUpperCase())) {
+    const cityRe = new RegExp(`(?:^|[^A-ZÀ-Ÿ0-9])${escapeRe(c.toUpperCase())}(?:$|[^A-ZÀ-Ÿ0-9])`);
+    if (cityRe.test(upperText)) {
       result.city = c;
       break;
     }
