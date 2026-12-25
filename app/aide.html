@@ -96,25 +96,17 @@
         <li><strong>📂 Restaurer :</strong> permet de récupérer tes tickets depuis ton fichier de sauvegarde (<code>.json</code> ou <code>.txt</code>), sans créer de doublons.</li>
       </ul>
     </section>
-
-    <details class="old-versions" style="padding: 0 0.25rem;">
-      <summary>🛠️ Code source et auto-hébergement (pour les curieux)</summary>
-      <p style="margin: 0.45rem 0 0.25rem; line-height: 1.5;">GardeTicket est un logiciel libre que tu peux héberger chez toi : consulte <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le guide d'installation sur le Wiki</a>, <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le dépôt GitHub</a> ou <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le miroir Gitea</a>.</p>
-    </details>
-
-    <a href="index.html" class="btn-primary">← Retour à mes tickets</a>
-  
-    <section id="ocr" class="help-section">
+    <section id="ocr" class="card guide-card">
       <h2>🔍 Lecture automatique des tickets (OCR)</h2>
       <p>
-        L’<strong>OCR</strong> (<em>Reconnaissance Optique de Caractères</em>) permet de lire automatiquement le texte présent sur la photo d’un ticket afin de préremplir rapidement le formulaire. Le traitement s’effectue <strong>localement dans votre navigateur</strong> : la photo de votre ticket n’est envoyée à aucun serveur.
+        L’<strong>OCR</strong> (<em>Reconnaissance Optique de Caractères</em>) permet de lire automatiquement le texte présent sur la photo d’un ticket afin de préremplir rapidement le formulaire. Le traitement se fait <strong>localement dans ton navigateur</strong> : la photo de ton ticket n’est envoyée sur aucun serveur.
       </p>
 
       <h3>Comment l’utiliser ?</h3>
       <ol>
-        <li>Ajoutez une <strong>photo</strong> de ticket (ou cliquez sur <strong>✏️ Modifier</strong> sur un ticket existant).</li>
-        <li>Appuyez sur le bouton <strong>🔍 Lire (OCR)</strong> situé au-dessus de l’aperçu.</li>
-        <li>Patientez quelques secondes pendant l’analyse, puis <strong>vérifiez toujours</strong> les champs préremplis avant d’enregistrer.</li>
+        <li>Ajoute une <strong>photo</strong> de ticket (ou clique sur <strong>✏️ Modifier</strong> sur un ticket existant).</li>
+        <li>Appuie sur le bouton <strong>🔍 Lire (OCR)</strong> situé au-dessus de l’aperçu.</li>
+        <li>Patiente quelques secondes pendant l’analyse, puis <strong>vérifie toujours</strong> les champs préremplis avant d’enregistrer.</li>
       </ol>
       <p>
         <em>Astuce :</em> l’OCR remplace la date si une date valide est détectée, et ne remplit les autres champs (magasin, ville, total, carburant) que s’ils sont encore vides.
@@ -122,20 +114,28 @@
 
       <h3>Ce qui peut être détecté</h3>
       <ul>
-        <li><strong>Courses &amp; Garanties :</strong> date du ticket, montant total, nom du magasin et ville (<em>uniquement s’ils existent déjà dans vos tickets enregistrés</em>, pour éviter les faux positifs).</li>
+        <li><strong>Courses &amp; Garanties :</strong> date du ticket, montant total, nom du magasin et ville (<em>uniquement s’ils existent déjà dans tes tickets enregistrés</em>, pour éviter les faux positifs).</li>
         <li><strong>Carburant :</strong> en plus de la date et du total, détection du type de carburant (SP95/E10, SP98, Diesel, GPL, E85, kWh), du volume et du prix au litre.</li>
       </ul>
 
       <h3>Limites et conseils pour de meilleurs résultats</h3>
       <ul>
-        <li><strong>Photo nette et droite :</strong> plus le texte est net, bien éclairé et en caractères suffisamment grands, meilleures sont les chances de réussite. Les tickets très longs, froissés ou écrits en tout petit sont plus difficiles à lire.</li>
+        <li><strong>Photo nette et droite :</strong> plus le texte est net, bien éclairé et en caractères assez grands, meilleures sont les chances de réussite. Les tickets très longs, froissés ou écrits en tout petit sont plus difficiles à lire.</li>
         <li><strong>Logos stylisés :</strong> les noms de magasins dessinés en logo, encadrés ou en texte courbé peuvent ne pas être reconnus.</li>
         <li><strong>Non détecté volontairement :</strong> le nom de l’objet pour une garantie (trop aléatoire sur des tickets abrégés) et le contenu des fichiers PDF (l’OCR ne lit que les images).</li>
         <li><strong>Option Scanner N&amp;B :</strong> activer le mode <em>Scanner N&amp;B</em> améliore souvent la lisibilité des tickets thermiques pâles.</li>
       </ul>
     </section>
 
-  </main>
+
+
+    <details class="old-versions" style="padding: 0 0.25rem;">
+      <summary>🛠️ Code source et auto-hébergement (pour les curieux)</summary>
+      <p style="margin: 0.45rem 0 0.25rem; line-height: 1.5;">GardeTicket est un logiciel libre que tu peux héberger chez toi : consulte <a href="https://wiki.blablalinux.be/fr/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le guide d'installation sur le Wiki</a>, <a href="https://github.com/anyblabla/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le dépôt GitHub</a> ou <a href="https://gitea.blablalinux.be/blablalinux/gardeticket" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;">le miroir Gitea</a>.</p>
+    </details>
+
+    <a href="index.html" class="btn-primary">← Retour à mes tickets</a>
+</main>
 
   <footer>
     <p class="author">Proposé par <strong>Amaury aka BlablaLinux</strong> • <a href="https://blablalinux.be/mes-services-publics/" target="_blank" rel="noopener">Mes services publics</a> • <a href="https://blablalinux.be/soutenir/" target="_blank" rel="noopener">Soutenir</a> • v2.19</p>
