@@ -65,7 +65,7 @@ services:
     ports:
       - "8080:80"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- [http://127.0.0.1/](http://127.0.0.1/) > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -108,7 +108,7 @@ Depuis GitHub :
 
 ```bash
 sudo apt-get install -y git
-git clone [https://github.com/anyblabla/gardeticket.git](https://github.com/anyblabla/gardeticket.git)
+git clone https://github.com/anyblabla/gardeticket.git
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -117,7 +117,7 @@ Ou depuis le miroir Gitea :
 
 ```bash
 sudo apt-get install -y git
-git clone [https://gitea.blablalinux.be/blablalinux/gardeticket.git](https://gitea.blablalinux.be/blablalinux/gardeticket.git)
+git clone https://gitea.blablalinux.be/blablalinux/gardeticket.git
 cd gardeticket
 sudo bash deploy/install.sh
 ```
