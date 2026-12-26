@@ -23,18 +23,18 @@ Tout est stocké **uniquement dans le navigateur du téléphone** : aucune donn�
 Application statique : HTML, CSS et JavaScript, sans dépendance ni build.
 
 <p align="center">
-  <img src="docs/apercu-01.jpg" alt="Espace Garanties GardeTicket" height="520">
-  <img src="docs/apercu-08.jpg" alt="Statistiques des courses GardeTicket" height="520">
-  <img src="docs/apercu-06.jpg" alt="Formulaire Carburant GardeTicket" height="520">
+  <img src="docs/apercu-01.jpg" alt="Espace Garanties GardeTicket" height="460">&nbsp;&nbsp;
+  <img src="docs/apercu-08.jpg" alt="Statistiques des courses GardeTicket" height="460">&nbsp;&nbsp;
+  <img src="docs/apercu-06.jpg" alt="Formulaire Carburant GardeTicket" height="460">
 </p>
 
 <details>
 <summary>Voir plus d'aperçus (Stats garanties, Menu et Catégories)</summary>
 
 <p align="center">
-  <img src="docs/apercu-07.jpg" alt="Statistiques des garanties GardeTicket" height="480">
-  <img src="docs/apercu-09.jpg" alt="Menu principal GardeTicket" height="300">
-  <img src="docs/apercu-10.png" alt="Filtre par catégories GardeTicket" height="380">
+  <img src="docs/apercu-07.jpg" alt="Statistiques des garanties GardeTicket" height="300">&nbsp;&nbsp;
+  <img src="docs/apercu-09.jpg" alt="Menu principal GardeTicket" height="300">&nbsp;&nbsp;
+  <img src="docs/apercu-10.png" alt="Filtre par catégories GardeTicket" height="300">
 </p>
 
 </details>
@@ -65,7 +65,7 @@ services:
     ports:
       - "8080:80"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- [http://127.0.0.1/](http://127.0.0.1/) > /dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -108,7 +108,7 @@ Depuis GitHub :
 
 ```bash
 sudo apt-get install -y git
-git clone https://github.com/anyblabla/gardeticket.git
+git clone [https://github.com/anyblabla/gardeticket.git](https://github.com/anyblabla/gardeticket.git)
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -117,7 +117,7 @@ Ou depuis le miroir Gitea :
 
 ```bash
 sudo apt-get install -y git
-git clone https://gitea.blablalinux.be/blablalinux/gardeticket.git
+git clone [https://gitea.blablalinux.be/blablalinux/gardeticket.git](https://gitea.blablalinux.be/blablalinux/gardeticket.git)
 cd gardeticket
 sudo bash deploy/install.sh
 ```
@@ -185,7 +185,7 @@ sudo bash deploy/install.sh --update
 
 - **HTTPS obligatoire** : sans lui, le service worker et l'installation en application ne fonctionnent pas.
 - **Publier à la racine d'un domaine ou sous-domaine** : `manifest.json` et `sw.js` utilisent des chemins absolus (`/`, `/icon-192.png`…).
-- **CSP adaptée pour l'OCR** : pas de JavaScript inline dans les pages (`theme-init.js`, aucun `onclick="…"`), mais le chargement à la demande de Tesseract.js nécessite `'wasm-unsafe-eval'`, `blob:`, `[https://cdn.jsdelivr.net](https://cdn.jsdelivr.net)` (`script-src`, `worker-src`, `connect-src`) et `[https://tessdata.projectnaptha.com](https://tessdata.projectnaptha.com)` (`connect-src`).
+- **CSP adaptée pour l'OCR** : pas de JavaScript inline dans les pages (`theme-init.js`, aucun `onclick="…"`), mais le chargement à la demande de Tesseract.js nécessite `'wasm-unsafe-eval'`, `blob:`, `https://cdn.jsdelivr.net` (`script-src`, `worker-src`, `connect-src`) et `https://tessdata.projectnaptha.com` (`connect-src`).
 - **Mobile uniquement** : détection par User-Agent, donc contournable ; l'exception `Uptime-Kuma` laisse passer la supervision.
 - Le vhost envoie `Cache-Control: no-cache` pour que les mises à jour soient bien récupérées.
 
